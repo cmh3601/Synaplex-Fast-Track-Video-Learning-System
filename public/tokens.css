@@ -1,0 +1,53 @@
+:root {
+  color-scheme: dark;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.1875rem; --text-xl: 1.4375rem; --text-2xl: 1.75rem; --text-3xl: 2.125rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-micro: 120ms; --dur-short: 220ms;
+
+  /* 皮面精裝書的酒紅 */
+  --color-paper: oklch(0.212 0.056 6); --color-paper-2: oklch(0.255 0.064 6); --color-paper-3: oklch(0.325 0.075 6);
+  --color-ink: oklch(0.945 0.012 20); --color-ink-2: oklch(0.83 0.02 15); --color-muted: oklch(0.7 0.03 12);
+  --color-rule: oklch(0.385 0.07 6);
+  --color-screen: oklch(0.13 0.02 8);
+  --color-scrim: oklch(0.13 0.02 8 / 0.78); --color-caption: oklch(0.97 0.015 100);
+
+  /* 三種螢光墨水：只墊在字底下，字一律用 --color-on-mark */
+  --mark-now: oklch(0.915 0.195 112);
+  --mark-ai: oklch(0.86 0.115 192);
+  --mark-note: oklch(0.79 0.158 55);
+  --color-on-mark: oklch(0.215 0.05 8);
+
+  --color-accent: var(--mark-now); --color-accent-ink: var(--color-on-mark);
+  --color-focus: var(--mark-now); --color-played: var(--mark-now);
+  --color-error: oklch(0.78 0.13 22);
+
+  --font-display: "Songti TC", "Noto Serif TC", "Source Han Serif TC", serif;
+  --font-body: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  --font-num: "DIN Alternate", "Barlow Semi Condensed", "PingFang TC", sans-serif;
+
+  --radius-card: 3px; --rule-hair: 1px; --nib: -10deg;
+  --topbar: 60px; --control: 38px; --container: 1240px; --gutter: 40px;
+  --z-raised: 1; --z-dropdown: 100; --z-sticky-nav: 300; --z-toast: 500;
+}
+[data-mode="light"] {
+  color-scheme: light;
+  --color-paper: oklch(0.97 0.006 10); --color-paper-2: oklch(0.94 0.009 10); --color-paper-3: oklch(0.895 0.014 10);
+  --color-ink: oklch(0.24 0.055 8); --color-ink-2: oklch(0.36 0.05 8); --color-muted: oklch(0.49 0.04 8);
+  --color-rule: oklch(0.83 0.018 10);
+  --mark-now: oklch(0.92 0.19 109); --mark-ai: oklch(0.84 0.115 192); --mark-note: oklch(0.8 0.15 58);
+  --color-accent: var(--color-ink); --color-accent-ink: var(--mark-now);
+  --color-focus: oklch(0.42 0.15 8); --color-played: oklch(0.42 0.15 8);
+  --color-error: oklch(0.47 0.18 25);
+}
+/* AI 的桌面：右側面板與空白頁用深青，和影片所在的酒紅分開 */
+.desk {
+  --color-paper: oklch(0.195 0.036 222); --color-paper-2: oklch(0.238 0.044 222); --color-paper-3: oklch(0.315 0.056 220);
+  --color-ink: oklch(0.95 0.012 205); --color-ink-2: oklch(0.84 0.022 210); --color-muted: oklch(0.71 0.034 215); --color-rule: oklch(0.38 0.05 220);
+  color: var(--color-ink);
+}
+[data-mode="light"] .desk {
+  --color-paper: oklch(0.978 0.008 210); --color-paper-2: oklch(0.945 0.018 210); --color-paper-3: oklch(0.89 0.03 210);
+  --color-ink: oklch(0.25 0.045 225); --color-ink-2: oklch(0.37 0.045 225); --color-muted: oklch(0.48 0.04 220); --color-rule: oklch(0.83 0.03 212);
+}
+@media (max-width: 60rem) { :root { --gutter: 20px; } }

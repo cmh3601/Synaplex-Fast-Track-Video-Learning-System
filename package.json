@@ -1,0 +1,19 @@
+{
+  "name": "synaplex",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Turn long videos into searchable, bilingual transcripts, chapter guides and cited answers on your own computer.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server/index.mjs",
+    "test": "node --test test/"
+  }
+}

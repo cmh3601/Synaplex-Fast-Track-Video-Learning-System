@@ -1,0 +1,115 @@
+<h1 align="center">Synaplex 知萃</h1>
+
+<p align="center"><strong>用讀的學影片，找到關鍵那一句，留下真正重要的。</strong></p>
+
+<p align="center">
+  <a href="../../README.md">English</a> |
+  <b>繁體中文</b> |
+  <a href="README.ja.md">日本語</a> |
+  <a href="README.ko.md">한국어</a> |
+  <a href="README.es.md">Español</a> |
+  <a href="README.fr.md">Français</a> |
+  <a href="README.de.md">Deutsch</a>
+</p>
+
+![知萃工作台：影片、聲紋軸與雙語逐字稿](../images/workbench.png)
+
+長篇演講和課程很難快速瀏覽，更難搜尋。知萃（Synaplex）是個人用的學習工具，把影片變成可以閱讀、搜尋、提問的文字，而且每一句都連回影片裡的那一刻。它在你自己的電腦上執行，使用你自己的 Gemini API key，不需要帳號，也沒有使用任何第三方套件。
+
+> **預覽版。** 在 macOS 上開發與測試。介面和自動產生的導讀是繁體中文；逐字稿保留影片原本的語言，字幕可以翻譯成繁體中文、英文、日文或韓文。
+
+## 可以做什麼
+
+| | |
+|---|---|
+| **用讀的，不必用看的** | 全頁閱讀模式把逐字稿依章節接成段落，筆記穿插其中，可以存成 PDF。 |
+| **一眼看懂影片結構** | 摘要、章節、重點和關鍵詞都附有可點的時間，並標示在聲紋軸上。 |
+| **什麼都能搜尋** | 同時搜尋逐字稿、譯文、筆記和重點。多個詞可以分散在相鄰的兩句。 |
+| **提問附依據** | 針對影片提問，回答會標出時間。需要看畫面時，可以附上當下的畫面。 |
+| **逐句精讀** | 重複播放一句、延長範圍、逐句移動、調整速度，全部用鍵盤完成。 |
+| **修正文字** | 邊聽邊改，全部取代人名，合併或刪除句子，也能復原。 |
+| **放入自己的素材** | 電腦檔案、公開的 YouTube 影片、Google 雲端硬碟共用檔案、影片檔網址，以及 SRT 或 VTT 字幕。 |
+
+## 畫面
+
+以下示範影片都是為這個專案製作的。
+
+| 影片庫 | 閱讀模式 |
+|---|---|
+| ![影片庫](../images/library.png) | ![閱讀模式](../images/read.png) |
+| **附時間的問答** | **放入影片** |
+| ![附時間的問答](../images/ask.png) | ![放入影片](../images/add.png) |
+
+![什麼都能搜尋](../images/search.png)
+
+## 快速開始
+
+需要 [Node.js](https://nodejs.org) 24 以上和 [ffmpeg](https://ffmpeg.org)。
+
+```bash
+brew install node ffmpeg
+git clone https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System.git
+cd Synaplex-Fast-Track-Video-Learning-System
+npm start
+```
+
+1. 開啟 http://localhost:4711 。
+2. 到「設定」貼上 [Gemini API key](https://aistudio.google.com/apikey)。知萃會先向 Google 驗證，再存進 macOS 鑰匙圈。
+3. 按「放入影片」，貼上網址或拖進檔案。
+
+沒有 API key 也可以播放影片、寫筆記和載入字幕檔。
+
+### 製作 macOS App（選用）
+
+安裝 Xcode Command Line Tools（`xcode-select --install`）後，執行下面的指令，就會把**知萃**放進「應用程式」：
+
+```bash
+app/build.sh
+```
+
+## 連接 AI 助理
+
+知萃內建唯讀的 MCP Server，讓 Claude Code、Codex 和 Gemini（Antigravity CLI）查詢你的影片庫，並附上影片時間的連結。各工具的指令列在「設定」頁。AI 助理不能修改或刪除任何內容。
+
+## 鍵盤操作
+
+| 按鍵 | 動作 |
+|---|---|
+| `Space` | 播放或暫停 |
+| `←` `→` | 前後 5 秒；加 `Shift` 是上一章、下一章 |
+| `↑` `↓` | 上一句、下一句 |
+| `R` | 重複這一句；用 `+` 和 `-` 調整範圍 |
+| `,` `.` | 放慢、加快 |
+| `V` | 切換雙語、原文、譯文 |
+| `N` | 暫停並在這裡記筆記 |
+| `E` | 全頁閱讀 |
+| `/` | 搜尋影片庫 |
+| `?` | 顯示所有快速鍵 |
+
+## 隱私與費用
+
+- 影片庫存在你電腦的 `data/` 資料夾。備份這個資料夾，就備份了 API key 以外的所有資料。
+- 分析影片時，Google 會收到聲音和一份壓縮過的影片；YouTube 影片只送出網址。翻譯和提問會送出標題與逐字稿，提問還會附上最近的對話。筆記和標籤不會送給 Google。
+- 使用免費方案的 Gemini key 時，Google 可能會用你送出的內容改進產品，請參考 [Gemini API 條款](https://ai.google.dev/gemini-api/terms)。
+- 用量計入你自己的 key。在一次測試中，50 分鐘的課程使用 Gemini Helium，約花 90 秒和 350,000 tokens。
+- **請不要把知萃架設到公開的伺服器。** 它沒有登入功能，只接受這台電腦的連線。
+
+AI 的內容可能有誤，引用前請點時間核對原影片。請只使用你有權使用的影片。
+
+## 開發
+
+```bash
+npm test
+```
+
+測試使用假的 Gemini 伺服器，不需要 key，也不會產生費用。伺服器是單純的 Node.js，介面是原生 JavaScript，沒有建置步驟。設計說明在 [docs/DESIGN.md](../DESIGN.md)。
+
+## 參與貢獻
+
+**歡迎大家提出 PR，精進我開發的影音系統。**
+
+特別需要：介面翻譯、Windows 與 Linux 測試，以及更準確的逐字稿。請先閱讀 [CONTRIBUTING.md](../../CONTRIBUTING.md)。
+
+## 授權
+
+[MIT](../../LICENSE)。知萃是獨立專案，與 Google、YouTube、Anthropic、OpenAI 沒有關係。
