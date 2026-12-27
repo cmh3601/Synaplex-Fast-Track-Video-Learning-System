@@ -46,6 +46,8 @@ Die gezeigten Videos wurden für dieses Projekt erstellt.
 
 Benötigt werden [Node.js](https://nodejs.org) ab Version 24 und [ffmpeg](https://ffmpeg.org).
 
+### macOS
+
 ```bash
 brew install node ffmpeg
 git clone https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System.git
@@ -53,8 +55,32 @@ cd Synaplex-Fast-Track-Video-Learning-System
 npm start
 ```
 
+### Windows
+
+> **Unter Windows noch nicht getestet.** Mac und Windows nutzen denselben Code, aber bisher hat niemand diese Schritte auf einem echten Windows-PC ausgeführt. Bei Problemen bitte [ein Issue eröffnen](https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System/issues).
+
+PowerShell öffnen und die Werkzeuge installieren:
+
+```powershell
+winget install OpenJS.NodeJS.LTS
+winget install Gyan.FFmpeg
+winget install Git.Git
+```
+
+PowerShell schließen, erneut öffnen, dann Synaplex herunterladen und starten:
+
+```powershell
+git clone https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System.git
+cd Synaplex-Fast-Track-Video-Learning-System
+node server/index.mjs
+```
+
+Dieses Fenster während der Nutzung geöffnet lassen; wird es geschlossen, endet Synaplex. Unter Windows öffnet sich Synaplex im Browser.
+
+### Erster Start
+
 1. http://localhost:4711 öffnen.
-2. Unter **設定 (Einstellungen)** einen [Gemini-API-Schlüssel](https://aistudio.google.com/apikey) einfügen. Er wird bei Google geprüft und dann im macOS-Schlüsselbund gespeichert.
+2. Unter **設定 (Einstellungen)** einen [Gemini-API-Schlüssel](https://aistudio.google.com/apikey) einfügen. Er wird bei Google geprüft und dann im macOS-Schlüsselbund gespeichert. Auf anderen Systemen wird er unverschlüsselt in einer Datei im Benutzerordner (`.config/synaplex`) gespeichert.
 3. **放入影片 (Video hinzufügen)** wählen, dann einen Link einfügen oder eine Datei ablegen.
 
 Ohne Schlüssel lassen sich Videos abspielen, Notizen schreiben und Untertitel laden.

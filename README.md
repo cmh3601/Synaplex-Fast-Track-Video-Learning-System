@@ -46,6 +46,8 @@ The videos shown here were made for this project.
 
 You need [Node.js](https://nodejs.org) 24 or later and [ffmpeg](https://ffmpeg.org).
 
+### macOS
+
 ```bash
 brew install node ffmpeg
 git clone https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System.git
@@ -53,8 +55,32 @@ cd Synaplex-Fast-Track-Video-Learning-System
 npm start
 ```
 
+### Windows
+
+> **Not tested on Windows yet.** Mac and Windows share the same code, but nobody has run these steps on a real Windows PC. If something goes wrong, please [open an issue](https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System/issues).
+
+Open PowerShell and install the tools:
+
+```powershell
+winget install OpenJS.NodeJS.LTS
+winget install Gyan.FFmpeg
+winget install Git.Git
+```
+
+Close PowerShell, open it again, then download and start Synaplex:
+
+```powershell
+git clone https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System.git
+cd Synaplex-Fast-Track-Video-Learning-System
+node server/index.mjs
+```
+
+Keep that window open while you use Synaplex. Closing it stops the program. On Windows, Synaplex opens in your browser.
+
+### First run
+
 1. Open http://localhost:4711.
-2. Go to **設定 (Settings)** and paste a [Gemini API key](https://aistudio.google.com/apikey). It is checked with Google, then stored in the macOS Keychain.
+2. Go to **設定 (Settings)** and paste a [Gemini API key](https://aistudio.google.com/apikey). It is checked with Google, then stored in the macOS Keychain. On other systems it is saved as an unencrypted file in your user folder (`.config/synaplex`).
 3. Choose **放入影片 (Add video)**, then paste a link or drop a file.
 
 You can play videos, take notes and load subtitle files without a key.

@@ -46,6 +46,8 @@
 
 需要 [Node.js](https://nodejs.org) 24 以上和 [ffmpeg](https://ffmpeg.org)。
 
+### macOS
+
 ```bash
 brew install node ffmpeg
 git clone https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System.git
@@ -53,8 +55,32 @@ cd Synaplex-Fast-Track-Video-Learning-System
 npm start
 ```
 
+### Windows
+
+> **尚未在 Windows 上實測。** Mac 和 Windows 使用同一套程式，但還沒有人在真正的 Windows 電腦上跑過這些步驟。遇到問題請[開 issue 告訴我](https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System/issues)。
+
+開啟 PowerShell，安裝需要的工具：
+
+```powershell
+winget install OpenJS.NodeJS.LTS
+winget install Gyan.FFmpeg
+winget install Git.Git
+```
+
+關掉 PowerShell 再重新打開，下載並啟動知萃：
+
+```powershell
+git clone https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System.git
+cd Synaplex-Fast-Track-Video-Learning-System
+node server/index.mjs
+```
+
+使用期間請保留這個視窗，關掉就會停止知萃。在 Windows 上，知萃會用瀏覽器開啟。
+
+### 第一次使用
+
 1. 開啟 http://localhost:4711 。
-2. 到「設定」貼上 [Gemini API key](https://aistudio.google.com/apikey)。知萃會先向 Google 驗證，再存進 macOS 鑰匙圈。
+2. 到「設定」貼上 [Gemini API key](https://aistudio.google.com/apikey)。知萃會先向 Google 驗證，再存進 macOS 鑰匙圈。其他系統會存成使用者資料夾裡的檔案（`.config/synaplex`），沒有加密。
 3. 按「放入影片」，貼上網址或拖進檔案。
 
 沒有 API key 也可以播放影片、寫筆記和載入字幕檔。

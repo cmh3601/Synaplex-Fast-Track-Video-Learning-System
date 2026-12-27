@@ -46,6 +46,8 @@
 
 [Node.js](https://nodejs.org) 24 이상과 [ffmpeg](https://ffmpeg.org)가 필요합니다.
 
+### macOS
+
 ```bash
 brew install node ffmpeg
 git clone https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System.git
@@ -53,8 +55,32 @@ cd Synaplex-Fast-Track-Video-Learning-System
 npm start
 ```
 
+### Windows
+
+> **Windows에서는 아직 테스트하지 않았습니다.** Mac과 같은 프로그램이지만, 실제 Windows PC에서 이 단계를 실행해 본 사람은 아직 없습니다. 문제가 있으면 [이슈로 알려 주세요](https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System/issues).
+
+PowerShell을 열고 필요한 도구를 설치합니다.
+
+```powershell
+winget install OpenJS.NodeJS.LTS
+winget install Gyan.FFmpeg
+winget install Git.Git
+```
+
+PowerShell을 닫았다가 다시 연 뒤, Synaplex를 내려받아 시작합니다.
+
+```powershell
+git clone https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System.git
+cd Synaplex-Fast-Track-Video-Learning-System
+node server/index.mjs
+```
+
+사용하는 동안 이 창을 열어 두세요. 닫으면 Synaplex도 멈춥니다. Windows에서는 브라우저로 열립니다.
+
+### 처음 사용하기
+
 1. http://localhost:4711 을 엽니다.
-2. **設定(설정)** 에서 [Gemini API 키](https://aistudio.google.com/apikey)를 붙여 넣습니다. Google에서 확인한 뒤 macOS 키체인에 저장합니다.
+2. **設定(설정)** 에서 [Gemini API 키](https://aistudio.google.com/apikey)를 붙여 넣습니다. Google에서 확인한 뒤 macOS 키체인에 저장합니다. 다른 시스템에서는 사용자 폴더의 파일(`.config/synaplex`)에 암호화하지 않고 저장합니다.
 3. **放入影片(영상 추가)** 를 선택하고 링크를 붙여 넣거나 파일을 끌어다 놓습니다.
 
 키가 없어도 영상 재생, 메모, 자막 파일 불러오기는 할 수 있습니다.
