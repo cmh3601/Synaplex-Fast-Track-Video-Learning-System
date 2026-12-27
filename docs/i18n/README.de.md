@@ -61,7 +61,7 @@ Ohne Schlüssel lassen sich Videos abspielen, Notizen schreiben und Untertitel l
 
 ### macOS-App (optional)
 
-Mit installierten Xcode Command Line Tools (`xcode-select --install`) erstellt dieser Befehl **知萃** und legt die App unter „Programme“ ab:
+Mit installierten Xcode Command Line Tools (`xcode-select --install`) erstellt dieser Befehl **知萃** und legt die App unter „Programme“ ab. Sie öffnet sich in einem eigenen Fenster statt im Browser und startet und beendet das Programm selbst:
 
 ```bash
 app/build.sh

@@ -61,7 +61,7 @@ npm start
 
 ### macOS 앱 (선택)
 
-Xcode Command Line Tools(`xcode-select --install`)를 설치한 뒤 다음을 실행하면 **知萃** 앱이 응용 프로그램 폴더에 들어갑니다.
+Xcode Command Line Tools(`xcode-select --install`)를 설치한 뒤 다음을 실행하면 **知萃** 앱이 응용 프로그램 폴더에 들어갑니다. 브라우저 대신 자체 창에서 열리며, 프로그램을 자동으로 시작하고 종료합니다.
 
 ```bash
 app/build.sh

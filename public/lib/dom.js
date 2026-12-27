@@ -37,6 +37,9 @@ export const iconButton = (name, label, props = {}) => h('button', { type: 'butt
 
 /** 中文輸入法正在選字。Safari 選字的 Enter 不會標示 isComposing，要看 keyCode。 */
 export const composing = (e) => e.isComposing || e.keyCode === 229;
+/** 內容還在抓取時也能複製：Safari 只接受在按下按鈕的當下就開始寫入，所以交給它一個稍後才完成的內容。 */
+export const copyText = (text) => navigator.clipboard.write([new ClipboardItem({ 'text/plain': Promise.resolve(text).then((t) => new Blob([t], { type: 'text/plain' })) })]);
+
 /** 偏好設定；瀏覽器不允許儲存時就只在這次有效。 */
 export const pref = {
   get(k, fallback) { try { return localStorage.getItem(`synaplex.${k}`) ?? fallback; } catch { return fallback; } },

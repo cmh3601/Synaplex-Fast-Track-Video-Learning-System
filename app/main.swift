@@ -1,34 +1,39 @@
-// 知萃.app：啟動本機的知萃程式，準備好後打開瀏覽器；結束 App 時一起關閉。
+// 知萃.app：啟動本機的知萃程式，並在自己的視窗裡顯示；結束 App 時一起關閉。
 import AppKit
 
-let site = URL(string: "http://localhost:4711")!
+let port = ProcessInfo.processInfo.environment["SYNAPLEX_PORT"].flatMap(UInt16.init) ?? 4711 // 和 server/config.mjs 相同
+let site = URL(string: "http://localhost:\(port)")!
 
-final class App: NSObject, NSApplicationDelegate {
+@MainActor final class App: NSObject, NSApplicationDelegate {
+    private let view = WebWindow(site: site)
     private var server: Process?
-    private var ready = false
     private var quitting = false
     private let log = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/知萃.log")
 
     // MARK: 生命週期
     func applicationDidFinishLaunching(_ note: Notification) {
         buildMenu()
+        view.onLost = { [weak self] in self?.lost() }
+        view.show()
         Task { await start() }
     }
     func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        if ready { NSWorkspace.shared.open(site) }
+        view.show()
         return false
     }
     func applicationShouldTerminate(_ app: NSApplication) -> NSApplication.TerminateReply {
-        guard let server, server.isRunning, !quitting else { return .terminateNow }
+        if quitting { return .terminateNow }
         Task { @MainActor in
-            if await isWorking() {
-                let choice = ask("還有影片正在處理", "現在結束的話會先停下來，下次可以從中斷處繼續。", ["繼續處理", "結束"])
-                if choice == 0 { NSApp.reply(toApplicationShouldTerminate: false); return }
-            }
+            var warning: (String, String)?
+            if await view.isSending() { warning = ("還有檔案正在傳入", "現在結束的話，還沒傳完的檔案要重新放入。") }
+            else if server?.isRunning == true, await isWorking() { warning = ("還有影片正在處理", "現在結束的話會先停下來，下次可以從中斷處繼續。") }
+            if let warning, ask(warning.0, warning.1, ["繼續處理", "結束"]) == 0 { NSApp.reply(toApplicationShouldTerminate: false); return }
             quitting = true
-            server.terminate()
-            for _ in 0..<50 where server.isRunning { try? await Task.sleep(nanoseconds: 100_000_000) }
-            if server.isRunning { kill(server.processIdentifier, SIGKILL) }
+            if let server, server.isRunning {
+                server.terminate()
+                for _ in 0..<50 where server.isRunning { try? await Task.sleep(nanoseconds: 100_000_000) }
+                if server.isRunning { kill(server.processIdentifier, SIGKILL) }
+            }
             NSApp.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater
@@ -36,7 +41,7 @@ final class App: NSObject, NSApplicationDelegate {
 
     // MARK: 啟動
     @MainActor private func start() async {
-        if await isRunning() { ready = true; NSWorkspace.shared.open(site); return } // 已經由別的方式啟動
+        if await isRunning() { view.open(); return } // 已經由別的方式啟動
         guard let folder = projectFolder() else { quitting = true; NSApp.terminate(nil); return }
         guard let node = findNode() else {
             fail("找不到 Node.js", "請先安裝 Node.js 24 以上的版本，再重新打開知萃。"); return
@@ -57,7 +62,7 @@ final class App: NSObject, NSApplicationDelegate {
         // 第一次使用會等使用者允許存取「文件」，所以等久一點
         for _ in 0..<480 {
             if !process.isRunning { return }
-            if await isRunning() { ready = true; NSWorkspace.shared.open(site); return }
+            if await isRunning() { view.open(); return }
             try? await Task.sleep(nanoseconds: 250_000_000)
         }
         fail("知萃沒有回應", tail())
@@ -119,21 +124,49 @@ final class App: NSObject, NSApplicationDelegate {
     }
     @MainActor private func fail(_ title: String, _ text: String) { quitting = true; ask(title, text, ["好"]); server?.terminate(); NSApp.terminate(nil) }
 
-    @objc private func openSite() { if ready { NSWorkspace.shared.open(site) } }
+    @MainActor private func lost() { if !quitting { fail("知萃沒有回應", "程式可能已經停止，請重新打開知萃。") } }
+
+    // MARK: 選單
+    @objc private func showWindow() { view.show() }
+    @objc private func reload() {
+        Task {
+            if await view.isSending(), ask("還有檔案正在傳入", "重新載入的話，還沒傳完的檔案要重新放入。", ["繼續傳入", "重新載入"]) == 0 { return }
+            view.web.reload()
+        }
+    }
     @objc private func showFolder() { if let folder = server?.currentDirectoryURL { NSWorkspace.shared.activateFileViewerSelecting([folder]) } }
     private func buildMenu() {
-        let menu = NSMenu()
-        for (title, action, key) in [("打開知萃", #selector(openSite), "o"), ("在 Finder 顯示資料夾", #selector(showFolder), "")] {
-            let item = menu.addItem(withTitle: title, action: action, keyEquivalent: key); item.target = self
+        let bar = NSMenu()
+        /// target 是 nil 時，由目前的視窗或輸入框回應，例如拷貝和貼上。
+        func item(_ title: String, _ action: Selector, _ key: String = "", _ target: AnyObject? = nil, _ flags: NSEvent.ModifierFlags = .command) -> NSMenuItem {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: key); item.target = target; item.keyEquivalentModifierMask = flags; return item
         }
-        menu.addItem(.separator())
-        menu.addItem(withTitle: "結束知萃", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        let bar = NSMenu(); let root = NSMenuItem(); root.submenu = menu; bar.addItem(root); NSApp.mainMenu = bar
+        func menu(_ title: String, _ items: [NSMenuItem]) -> NSMenu {
+            let menu = NSMenu(title: title); items.forEach(menu.addItem); let root = NSMenuItem(); root.submenu = menu; bar.addItem(root); return menu
+        }
+        let line = NSMenuItem.separator
+        let bigger = item("放大", #selector(WebWindow.zoomIn), "=", view); bigger.isHidden = true; bigger.allowsKeyEquivalentWhenHidden = true // 不按 Shift 也能放大
+        _ = menu("知萃", [
+            item("關於知萃", #selector(NSApplication.orderFrontStandardAboutPanel(_:))), item("在 Finder 顯示資料夾", #selector(showFolder), "", self), line(),
+            item("隱藏知萃", #selector(NSApplication.hide(_:)), "h"), item("隱藏其他", #selector(NSApplication.hideOtherApplications(_:)), "h", nil, [.command, .option]), line(),
+            item("結束知萃", #selector(NSApplication.terminate(_:)), "q")])
+        _ = menu("檔案", [
+            item("在瀏覽器開啟這一頁", #selector(WebWindow.openInBrowser), "", view), item("列印或存成 PDF⋯", #selector(WebWindow.printPage), "p", view), line(),
+            item("關閉視窗", #selector(NSWindow.performClose(_:)), "w")])
+        _ = menu("編輯", [
+            item("還原", Selector(("undo:")), "z"), item("重做", Selector(("redo:")), "z", nil, [.command, .shift]), line(),
+            item("剪下", #selector(NSText.cut(_:)), "x"), item("拷貝", #selector(NSText.copy(_:)), "c"), item("貼上", #selector(NSText.paste(_:)), "v"), item("全選", #selector(NSText.selectAll(_:)), "a")])
+        _ = menu("顯示方式", [
+            item("上一頁", #selector(WebWindow.goBack), "[", view), item("下一頁", #selector(WebWindow.goForward), "]", view), item("重新載入", #selector(reload), "r", self), line(),
+            item("放大", #selector(WebWindow.zoomIn), "+", view), bigger, item("縮小", #selector(WebWindow.zoomOut), "-", view), item("實際大小", #selector(WebWindow.zoomReset), "0", view), line(),
+            item("進入全螢幕", #selector(NSWindow.toggleFullScreen(_:)), "f", nil, [.command, .control])])
+        NSApp.windowsMenu = menu("視窗", [item("縮到最小", #selector(NSWindow.performMiniaturize(_:)), "m"), item("顯示知萃", #selector(showWindow), "1", self)])
+        NSApp.mainMenu = bar
     }
 }
 
 let app = NSApplication.shared
-let delegate = App()
+let delegate = MainActor.assumeIsolated { App() }
 app.delegate = delegate
 app.setActivationPolicy(.regular)
 app.run()

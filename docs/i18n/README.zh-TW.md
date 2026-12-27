@@ -61,7 +61,7 @@ npm start
 
 ### 製作 macOS App（選用）
 
-安裝 Xcode Command Line Tools（`xcode-select --install`）後，執行下面的指令，就會把**知萃**放進「應用程式」：
+安裝 Xcode Command Line Tools（`xcode-select --install`）後，執行下面的指令，就會把**知萃**放進「應用程式」。它會開啟自己的視窗，不必經過瀏覽器，也會自動啟動和關閉程式：
 
 ```bash
 app/build.sh

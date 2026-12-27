@@ -61,7 +61,7 @@ Sans clé, vous pouvez lire des vidéos, prendre des notes et charger des sous-t
 
 ### Application macOS (facultatif)
 
-Une fois les Xcode Command Line Tools installés (`xcode-select --install`), cette commande crée **知萃** et la place dans Applications :
+Une fois les Xcode Command Line Tools installés (`xcode-select --install`), cette commande crée **知萃** et la place dans Applications. L’application s’ouvre dans sa propre fenêtre plutôt que dans le navigateur, et démarre puis arrête le programme pour vous :
 
 ```bash
 app/build.sh

@@ -61,7 +61,7 @@ Sin clave puedes reproducir vídeos, tomar notas y cargar subtítulos.
 
 ### Aplicación para macOS (opcional)
 
-Con las Xcode Command Line Tools instaladas (`xcode-select --install`), este comando crea **知萃** y la coloca en Aplicaciones:
+Con las Xcode Command Line Tools instaladas (`xcode-select --install`), este comando crea **知萃** y la coloca en Aplicaciones. Se abre en su propia ventana en lugar del navegador, e inicia y detiene el programa por ti:
 
 ```bash
 app/build.sh

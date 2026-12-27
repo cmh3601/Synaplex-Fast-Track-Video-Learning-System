@@ -61,7 +61,7 @@ You can play videos, take notes and load subtitle files without a key.
 
 ### Optional macOS app
 
-With the Xcode Command Line Tools installed (`xcode-select --install`), this builds **知萃** and puts it in your Applications folder:
+With the Xcode Command Line Tools installed (`xcode-select --install`), this builds **知萃** and puts it in your Applications folder. It opens in its own window instead of a browser tab, and starts and stops the program for you:
 
 ```bash
 app/build.sh

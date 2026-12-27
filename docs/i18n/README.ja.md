@@ -61,7 +61,7 @@ npm start
 
 ### macOS アプリ（任意）
 
-Xcode Command Line Tools（`xcode-select --install`）を入れてから次を実行すると、**知萃** がアプリケーションフォルダに入ります。
+Xcode Command Line Tools（`xcode-select --install`）を入れてから次を実行すると、**知萃** がアプリケーションフォルダに入ります。ブラウザではなく専用のウィンドウで開き、プログラムの起動と終了も自動で行います。
 
 ```bash
 app/build.sh

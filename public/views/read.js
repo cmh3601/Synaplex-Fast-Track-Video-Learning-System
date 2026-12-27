@@ -1,4 +1,4 @@
-import { button, clock, day, fill, h, icon, pref } from '../lib/dom.js';
+import { button, clock, copyText, day, fill, h, icon, pref } from '../lib/dom.js';
 import * as api from '../lib/api.js';
 
 const width = (s) => [...s].reduce((n, ch) => n + (ch.codePointAt(0) > 0x2e7f ? 1 : 0.45), 0);
@@ -36,9 +36,8 @@ export async function read(root, app, [id]) {
     mode = k; pref.set('subtitles', k); for (const b of e.currentTarget.parentElement.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); draw();
   } }, label)));
   const copy = button('複製全文', { async onclick() {
-    const res = await fetch(`/api/videos/${id}/export.md`);
-    let ok = res.ok;
-    try { await navigator.clipboard.writeText(await res.text()); } catch { ok = false; }
+    let ok = true;
+    try { await copyText(fetch(`/api/videos/${id}/export.md`).then((res) => { if (!res.ok) throw new Error('無法匯出'); return res.text(); })); } catch { ok = false; }
     copy.lastChild.textContent = ok ? '已複製' : '無法複製'; setTimeout(() => { copy.lastChild.textContent = '複製全文'; }, 2000);
   } });
 
