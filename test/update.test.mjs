@@ -45,7 +45,7 @@ before(async () => {
 });
 after(async () => {
   if (!exited) { const gone = new Promise((r) => { server.once('exit', r); }); server.kill(); await gone; }
-  fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 });
+  await fs.promises.rm(tmp, { recursive: true, force: true, maxRetries: 5 }); // rmSync 在 Windows 刪不掉 git 的唯讀檔案
 });
 
 test('比較版本號並取出新版本的說明', () => {

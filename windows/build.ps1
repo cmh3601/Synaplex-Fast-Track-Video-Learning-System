@@ -47,7 +47,8 @@ function Get-PinnedFile([string]$Url, [string]$Name, [string]$Sha256) {
     $path = Join-Path $Cache $Name
     if (-not (Test-Path $path) -or (Get-FileHash $path -Algorithm SHA256).Hash -ne $Sha256) {
         Write-Host "下載 $Name"
-        Invoke-WebRequest -Uri $Url -OutFile $path -UseBasicParsing
+        # PowerShell 預設自稱瀏覽器，SourceForge 會因此改送網頁而不是檔案
+        Invoke-WebRequest -Uri $Url -OutFile $path -UseBasicParsing -UserAgent 'Synaplex-build'
     }
     $actual = (Get-FileHash $path -Algorithm SHA256).Hash
     if ($actual -ne $Sha256) {
