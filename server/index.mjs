@@ -4,7 +4,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
-import { DATA, HOME, HOST, MODELS, PORT, PUBLIC, ROOT } from './config.mjs';
+import { DATA, DEFAULT_DATA, HOST, MODELS, PORT, PUBLIC, ROOT } from './config.mjs';
 import { DEFAULTS, all, claim, close, patchVideo, run, setSetting, tx, video } from './db.mjs';
 import { ask, cancel, emptyRemoteTrash, enqueue, isBusy, mediaPath, model, recover, removeVideo, shutdown, worthTranslating } from './pipeline.mjs';
 import { checkKey } from './gemini.mjs';
@@ -111,7 +111,7 @@ const MCP = {
   node: process.execPath.startsWith('/opt/homebrew/Cellar/') && fs.existsSync(stable) ? stable : process.execPath,
   script: path.join(ROOT, 'server', 'mcp.mjs'),
   platform: process.platform,
-  data: DATA === HOME ? null : DATA, // 影片庫改放別處時，指令要帶上位置，MCP 才找得到同一份
+  data: DATA === DEFAULT_DATA ? null : DATA, // 影片庫改放別處時，指令要帶上位置，MCP 才找得到同一份
 };
 
 /** 每次啟動都不同，網頁靠它知道程式已經重新啟動。 */

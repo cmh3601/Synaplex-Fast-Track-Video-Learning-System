@@ -2,6 +2,18 @@
 
 Synaplex shows the notes for each new version on its Settings page. Every version starts with the Traditional Chinese notes used in the interface, followed by English.
 
+## 1.4.0 (2026-12-28)
+
+- Mac App 可以直接下載了：打開磁碟映像檔，拖進「應用程式」就能用，不必另外安裝 Node.js 和 ffmpeg。需要 Apple 晶片和 macOS 13.5 以上。
+- 下載版的 Mac App 也能按一下就更新，新版打不開時會維持原本的版本。
+- 自己製作的 Mac App 不受影響，影片庫仍在原本的資料夾。
+
+### English
+
+- The Mac app is now a download: open the disk image and drag it into Applications, with no need to install Node.js or ffmpeg. It needs Apple silicon and macOS 13.5 or later.
+- The downloaded Mac app also updates with one click, and keeps the current version if the new one does not start.
+- Mac apps you built yourself are not affected. Their library stays where it is.
+
 ## 1.3.0 (2026-12-28)
 
 - 新增 Windows App：下載安裝程式就能用，不必另外安裝 Node.js 和 ffmpeg。功能和 Mac App 相同，包括中英文切換、版本更新，以及在影片庫直接刪除影片。由 ottolan0728 製作。

@@ -4,7 +4,7 @@ import { L } from './i18n.mjs';
 
 /**
  * ffmpeg / ffprobe 的位置：SYNAPLEX_FFMPEG、SYNAPLEX_FFPROBE 可個別指定；
- * Windows 安裝版把兩者放在 runtime 資料夾，由 App 用 SYNAPLEX_BIN_DIR 告知；
+ * 下載版的 App 把兩者放在 runtime 資料夾，用 SYNAPLEX_BIN_DIR 告知；
  * 都沒有時用系統 PATH 裡的。
  */
 function tool(name) {

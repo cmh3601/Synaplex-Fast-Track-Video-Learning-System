@@ -16,7 +16,7 @@
 
 Lange Vorträge lassen sich schwer überfliegen und noch schwerer durchsuchen. Synaplex ist ein persönlicher Lernarbeitsplatz, der sie in Text verwandelt, den man lesen, durchsuchen und befragen kann. Jeder Satz ist mit seiner Stelle im Video verknüpft. Es läuft auf dem eigenen Rechner, nutzt den eigenen Gemini-API-Schlüssel und kommt ohne Konten aus. Das Programm selbst verwendet keine Fremdpakete.
 
-> **Vorabversion.** Entwickelt unter macOS, mit einer App für Windows. Oberfläche, Übersichten und Antworten gibt es auf **Englisch und traditionellem Chinesisch**; umschalten lässt sich jederzeit in der oberen Leiste, in den Einstellungen oder im Menü der App. Transkripte behalten die Originalsprache, Untertitel lassen sich in traditionelles Chinesisch, Englisch, Japanisch oder Koreanisch übersetzen.
+> **Vorabversion.** Entwickelt unter macOS, mit Apps für Mac und Windows. Oberfläche, Übersichten und Antworten gibt es auf **Englisch und traditionellem Chinesisch**; umschalten lässt sich jederzeit in der oberen Leiste, in den Einstellungen oder im Menü der App. Transkripte behalten die Originalsprache, Untertitel lassen sich in traditionelles Chinesisch, Englisch, Japanisch oder Koreanisch übersetzen.
 
 ## Funktionen
 
@@ -49,7 +49,7 @@ Synaplex lässt sich auf drei Arten nutzen. Der Funktionsumfang ist gleich, und 
 | Variante | Öffnet sich in | Voraussetzungen |
 |---|---|---|
 | **Windows-App** | Eigenes Fenster | Windows 10 oder 11 (64 Bit). Alles andere ist enthalten. |
-| **Mac-App** | Eigenes Fenster | [Node.js](https://nodejs.org) ab Version 24, [ffmpeg](https://ffmpeg.org) und die Xcode Command Line Tools |
+| **Mac-App** | Eigenes Fenster | macOS 13.5 oder neuer mit Apple-Chip. Alles andere ist enthalten. |
 | **Web-Version** | Browser, unter macOS, Windows oder Linux | [Node.js](https://nodejs.org) ab Version 24 und [ffmpeg](https://ffmpeg.org) |
 
 ### Windows-App
@@ -60,16 +60,11 @@ Synaplex lässt sich auf drei Arten nutzen. Der Funktionsumfang ist gleich, und 
 
 ### Mac-App
 
-Mit [Homebrew](https://brew.sh) und den Xcode Command Line Tools (`xcode-select --install`) erstellen diese Befehle **知萃** und legen die App unter „Programme“ ab:
+`Synaplex-Mac-<Version>-arm64.dmg` aus der [neuesten Version](https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System/releases/latest) herunterladen, öffnen und **知萃** auf Applications ziehen. Node.js und ffmpeg sind enthalten. Die Bibliothek liegt in `~/Library/Application Support/Synaplex/data` und bleibt erhalten, wenn die App aktualisiert oder gelöscht wird.
 
-```bash
-brew install node ffmpeg
-git clone https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System.git
-cd Synaplex-Fast-Track-Video-Learning-System
-app/build.sh
-```
+> Die App ist nicht von Apple notarisiert, daher blockiert macOS sie beim ersten Öffnen. Die Meldung schließen, ohne die App in den Papierkorb zu legen, **Systemeinstellungen → Datenschutz & Sicherheit** öffnen, ganz nach unten scrollen und **Dennoch öffnen** wählen. Das ist nur einmal nötig. Auf einem Intel-Mac bitte die Web-Version unten verwenden.
 
-Den heruntergeladenen Ordner behalten: Die App läuft daraus, und die Bibliothek liegt darin.
+Wer bereits eine selbst erstellte Mac-App nutzt, beendet sie zuerst, kopiert den gesamten Inhalt des Projektordners `data/` in den oben genannten Ordner und ersetzt dann die App. Wer einen KI-Assistenten verbunden hat, kopiert dessen Befehl danach neu aus den Einstellungen.
 
 ### Web-Version
 
@@ -114,7 +109,7 @@ Ohne Schlüssel lassen sich Videos abspielen, Notizen schreiben und Untertitel l
 
 Synaplex sucht einmal pro Woche nach einer neuen Version. Unter **Settings → Updates (Einstellungen → Updates)** lässt sich das jederzeit von Hand anstoßen. Installiert wird erst nach einem Klick. Dabei wird die Datenbank gesichert, die neue Version an einer Kopie ausprobiert und bei einem Fehlstart die alte wiederhergestellt. Die Bibliothek bleibt erhalten. Eigene Änderungen am Code werden nicht überschrieben.
 
-Die Windows-App wird über ein Installationsprogramm aktualisiert: Sie sichert die Datenbank, lädt das neue Installationsprogramm von GitHub, prüft, ob es unbeschädigt ist, schließt sich und öffnet es.
+Die heruntergeladenen Apps für Mac und Windows holen die neue Version von GitHub und prüfen, ob sie unbeschädigt ist. Die Mac-App probiert sie aus und ersetzt sich selbst. Die Windows-App schließt sich und öffnet das Installationsprogramm.
 
 Versionen vor 1.2.0 haben diese Funktion noch nicht. Einmal im Synaplex-Ordner ausführen und danach neu starten:
 
@@ -143,7 +138,7 @@ Synaplex enthält einen MCP-Server mit reinem Lesezugriff. Claude Code, Codex un
 
 ## Datenschutz und Kosten
 
-- Die Bibliothek liegt auf dem eigenen Rechner: im Ordner `data/` oder, bei der Windows-App, in `%LOCALAPPDATA%\Synaplex\data`. Eine Sicherung dieses Ordners enthält alles außer dem API-Schlüssel.
+- Die Bibliothek liegt auf dem eigenen Rechner: bei der Web-Version im Ordner `data/`, bei der Mac-App in `~/Library/Application Support/Synaplex/data` und bei der Windows-App in `%LOCALAPPDATA%\Synaplex\data`. Eine Sicherung dieses Ordners enthält alles außer dem API-Schlüssel.
 - Bei der Analyse erhält Google den Ton und eine komprimierte Kopie des Videos, bei YouTube nur den Link. Übersetzungen und Fragen senden Titel und Transkript, Fragen zusätzlich das letzte Gespräch. Notizen und Schlagwörter gehen nie an Google.
 - Bei einem kostenlosen Gemini-Schlüssel kann Google die gesendeten Inhalte zur Verbesserung seiner Produkte nutzen. Siehe [Nutzungsbedingungen der Gemini API](https://ai.google.dev/gemini-api/terms).
 - Die wöchentliche Suche nach Updates kontaktiert nur GitHub und sendet nichts aus der Bibliothek. Sie lässt sich in den Einstellungen abschalten.
@@ -161,6 +156,8 @@ npm test
 Die Tests nutzen einen simulierten Gemini-Server und brauchen weder Schlüssel noch Geld. Der Server ist reines Node.js, die Oberfläche reines JavaScript, ein Build-Schritt entfällt. Entwurfsnotizen stehen in [docs/DESIGN.md](../DESIGN.md) (traditionelles Chinesisch).
 
 Wie das Windows-Installationsprogramm erstellt wird, steht in [windows/README.md](../../windows/README.md) (traditionelles Chinesisch).
+
+Die Mac-App lässt sich mit `app/build.sh` (nutzt weiter diesen Ordner) oder `app/package.sh` (die Version zum Herunterladen) aus dem Quellcode erstellen.
 
 ## Mitwirken
 

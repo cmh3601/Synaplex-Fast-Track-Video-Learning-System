@@ -16,7 +16,7 @@
 
 長篇演講和課程很難快速瀏覽，更難搜尋。知萃（Synaplex）是個人用的學習工具，把影片變成可以閱讀、搜尋、提問的文字，而且每一句都連回影片裡的那一刻。它在你自己的電腦上執行，使用你自己的 Gemini API key，不需要帳號。程式本身沒有使用任何第三方套件。
 
-> **預覽版。** 在 macOS 上開發，另有 Windows App。介面、導讀和問答有**繁體中文與英文**兩種版本，可以隨時從頂列、設定頁或 App 的選單切換；逐字稿保留影片原本的語言，字幕可以翻譯成繁體中文、英文、日文或韓文。
+> **預覽版。** 在 macOS 上開發，提供 Mac 和 Windows App。介面、導讀和問答有**繁體中文與英文**兩種版本，可以隨時從頂列、設定頁或 App 的選單切換；逐字稿保留影片原本的語言，字幕可以翻譯成繁體中文、英文、日文或韓文。
 
 ## 可以做什麼
 
@@ -49,7 +49,7 @@
 | 版本 | 開啟方式 | 需要準備 |
 |---|---|---|
 | **Windows App** | 自己的視窗 | Windows 10 或 11（64 位元），其他都已內含 |
-| **Mac App** | 自己的視窗 | [Node.js](https://nodejs.org) 24 以上、[ffmpeg](https://ffmpeg.org) 和 Xcode Command Line Tools |
+| **Mac App** | 自己的視窗 | macOS 13.5 以上、Apple 晶片，其他都已內含 |
 | **網頁版** | 瀏覽器，macOS、Windows、Linux 都可以 | [Node.js](https://nodejs.org) 24 以上和 [ffmpeg](https://ffmpeg.org) |
 
 ### Windows App
@@ -60,16 +60,11 @@
 
 ### Mac App
 
-先安裝 [Homebrew](https://brew.sh) 和 Xcode Command Line Tools（`xcode-select --install`），再執行下面的指令，就會把**知萃**放進「應用程式」：
+從[最新版本](https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System/releases/latest)下載 `Synaplex-Mac-<版本>-arm64.dmg`，打開後把**知萃**拖進 Applications（應用程式）。已經內含 Node.js 和 ffmpeg。影片庫放在 `~/Library/Application Support/Synaplex/data`，更新或刪除 App 都會保留。
 
-```bash
-brew install node ffmpeg
-git clone https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System.git
-cd Synaplex-Fast-Track-Video-Learning-System
-app/build.sh
-```
+> App 沒有經過 Apple 公證，第一次打開時 macOS 會攔下來。請按「完成」，再到「系統設定 → 隱私權與安全性」捲到最下面，選「強制打開」。只需要做一次。Intel 的 Mac 請用下面的網頁版。
 
-請保留下載的資料夾。App 會使用裡面的程式，影片庫也在裡面。
+如果你原本用的是自己製作的 Mac App，請先結束它，把專案 `data/` 資料夾裡的所有內容複製到上面的資料夾，再換成新的 App。如果有連接 AI 助理，換好後請到「設定」重新複製指令。
 
 ### 網頁版
 
@@ -114,7 +109,7 @@ Linux：用套件管理工具安裝 Node.js、ffmpeg 和 Git，再執行同樣�
 
 知萃每週自動檢查一次新版本，也可以隨時到「設定 → 版本更新」手動檢查。按下按鈕才會下載安裝：先備份資料庫，用複本試開新版，打不開就退回原本的版本。影片庫會保留。如果你自己改過程式，更新不會蓋掉你的修改。
 
-Windows App 改用安裝程式更新：先備份資料庫，從 GitHub 下載新的安裝程式並確認內容完整，再關閉知萃並打開它。
+下載版的 Mac 和 Windows App 會從 GitHub 的發佈頁取得新版，並確認內容完整。Mac App 試開成功後直接換成新版；Windows App 會關閉知萃，再打開安裝程式。
 
 1.2.0 以前的版本沒有更新功能，請在知萃的資料夾執行一次下面的指令，再重新啟動：
 
@@ -143,7 +138,7 @@ git pull
 
 ## 隱私與費用
 
-- 影片庫存在你的電腦裡：一般在 `data/` 資料夾，Windows App 則在 `%LOCALAPPDATA%\Synaplex\data`。備份這個資料夾，就備份了 API key 以外的所有資料。
+- 影片庫存在你的電腦裡：網頁版在 `data/` 資料夾，Mac App 在 `~/Library/Application Support/Synaplex/data`，Windows App 在 `%LOCALAPPDATA%\Synaplex\data`。備份這個資料夾，就備份了 API key 以外的所有資料。
 - 分析影片時，Google 會收到聲音和一份壓縮過的影片；YouTube 影片只送出網址。翻譯和提問會送出標題與逐字稿，提問還會附上最近的對話。筆記和標籤不會送給 Google。
 - 使用免費方案的 Gemini key 時，Google 可能會用你送出的內容改進產品，請參考 [Gemini API 條款](https://ai.google.dev/gemini-api/terms)。
 - 每週檢查更新時只會連到 GitHub，不會送出影片庫的任何內容，也可以在「設定」關閉。
@@ -161,6 +156,8 @@ npm test
 測試使用假的 Gemini 伺服器，不需要 key，也不會產生費用。伺服器是單純的 Node.js，介面是原生 JavaScript，沒有建置步驟。設計說明在 [docs/DESIGN.md](../DESIGN.md)。
 
 要製作 Windows 安裝程式，請看 [windows/README.md](../../windows/README.md)。
+
+要從原始碼製作 Mac App，請執行 `app/build.sh`（繼續使用這個資料夾）或 `app/package.sh`（給大家下載的版本）。
 
 ## 參與貢獻
 

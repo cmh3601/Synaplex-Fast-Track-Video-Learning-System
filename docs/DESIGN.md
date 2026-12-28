@@ -54,7 +54,8 @@
 - 伺服器只聽 127.0.0.1，檢查 Host 與 Origin，寫入請求必須帶自訂標頭。
 
 ## 桌面 App 的視窗
-- macOS：`app/main.swift` 管程式的啟動與結束，`app/window.swift` 用系統內建的 WKWebView 顯示同一套網頁。
+- macOS：`app/main.swift` 管程式的啟動與結束，`app/window.swift` 用系統內建的 WKWebView 顯示同一套網頁。`app/package.sh` 製作內含 Node.js 與 ffmpeg 的下載版；`app/build.sh` 從原始碼製作，程式和影片庫留在專案資料夾。
+- 下載版沒有經過 Apple 公證，第一次打開要到系統設定允許。放在唯讀的位置（磁碟映像檔裡）時不啟動，因為之後無法更新，AI 助理也會找不到程式。
 - Windows：`windows/Program.cs` 用系統內建的 WebView2（Edge）顯示同一套網頁，安裝包內含 Node.js 與 ffmpeg，影片庫放 `%LOCALAPPDATA%\Synaplex\data`。細節見 `windows/README.md`。
 - 兩邊都沒有用 Electron，App 不必附帶整個瀏覽器。選檔案、存檔、列印、開外部網站由 App 接手；知萃以外的網址一律交給預設瀏覽器。
 - 關掉視窗會停止播放，但分析會繼續；結束 App 才會停止程式。還在傳檔或分析時，結束前會先詢問。Windows 沒有 SIGTERM，App 用標準輸入的 `shutdown` 請伺服器正常結束。
@@ -66,8 +67,9 @@
 - 用 git 的「只快轉」更新：有還沒發佈的修改，或版本已經分岔時就不更新。檢查時不動用電腦裡存的 GitHub 登入資料。
 - 順序是備份資料庫、換上新版、用資料庫複本試開；失敗就退回原本的版本。備份在 `data/synaplex.before-update.db`，只留最近一份。
 - 更新後由最初的程序當看守，換成新版執行（`server/index.mjs` 的 `restart`）。`app/` 有變動時會重做 Mac App，重新打開後生效。
-- Windows 安裝版沒有 git，改看 GitHub 最新發佈的安裝程式（`server/releases.mjs`）：備份資料庫、下載、核對雜湊值，再由 App 正常結束自己並打開安裝程式。安裝程式的雜湊值由 GitHub 提供。
-- 發佈新版時：改 `package.json` 的版本號，在 `CHANGELOG.md` 最上面寫下說明，再推送到 main。接著推送 `v1.2.3` 這樣的標籤，GitHub Actions 會在 Windows 上測試、製作並發佈安裝程式；少了這一步，Windows App 就看不到新版。
+- 下載版的 App 沒有 git，改看 GitHub 最新發佈的安裝檔（`server/releases.mjs`）：備份資料庫、下載、核對 GitHub 提供的雜湊值。Windows 由 App 正常結束自己並打開安裝程式；Mac 取出新的 App、用資料庫複本試開，成功才換掉舊的（`server/update.mjs` 的 `swapApp`）。
+- 程式旁邊有 `runtime/` 就是下載版。它的程式資料夾更新時會整個換掉，影片庫一定要放在別處：Mac 在 `~/Library/Application Support/Synaplex/data`，Windows 在 `%LOCALAPPDATA%\Synaplex\data`。
+- 發佈新版時：改 `package.json` 的版本號，在 `CHANGELOG.md` 最上面寫下說明，再推送到 main。接著推送 `v1.2.3` 這樣的標籤，GitHub Actions 會在 Mac 和 Windows 上製作、測試，兩邊都通過才發佈；少了這一步，下載版的 App 就看不到新版。
 
 ## 語言
 - 介面有繁體中文和英文。程式裡直接寫中文並加上標記（L`…`），切到英文時用中文原句查 `public/lang/en.js`；Mac App 的在 `app/language.swift`，Windows App 的在 `windows/Language.cs`。

@@ -8,6 +8,8 @@ let site = URL(string: "http://localhost:\(port)")!
     private let view = WebWindow(site: site)
     private var server: Process?
     private var quitting = false
+    /// 下載版的程式、Node.js 和 ffmpeg 都在 App 裡；從原始碼製作的 App 沒有這個資料夾，改用專案資料夾。
+    private let bundled = Bundle.main.resourceURL.map { $0.appendingPathComponent("program") }.flatMap { FileManager.default.fileExists(atPath: $0.path + "/server/index.mjs") ? $0 : nil }
     private let log = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/知萃.log")
 
     // MARK: 生命週期
@@ -43,9 +45,13 @@ let site = URL(string: "http://localhost:\(port)")!
 
     // MARK: 啟動
     @MainActor private func start() async {
+        // 直接在下載的磁碟映像檔裡打開，或 macOS 暫時換了位置執行時，都是唯讀的，之後無法更新，AI 助理也會找不到程式
+        if let bundled, (try? bundled.resourceValues(forKeys: [.volumeIsReadOnlyKey]))?.volumeIsReadOnly == true {
+            fail(L("請先把知萃移到「應用程式」"), L("把知萃拖進「應用程式」資料夾，再從那裡打開。")); return
+        }
         if await isRunning() { view.open(); return } // 已經由別的方式啟動
-        guard let folder = projectFolder() else { quitting = true; NSApp.terminate(nil); return }
-        guard let node = findNode() else {
+        guard let folder = bundled ?? projectFolder() else { quitting = true; NSApp.terminate(nil); return }
+        guard let node = bundled.map({ $0.path + "/runtime/node" }) ?? findNode() else {
             fail(L("找不到 Node.js"), L("請先安裝 Node.js 24 以上的版本，再重新打開知萃。")); return
         }
         let process = Process()
@@ -55,6 +61,7 @@ let site = URL(string: "http://localhost:\(port)")!
         // 從 Finder 啟動時沒有終端機的路徑設定，要自己補上，才找得到 ffmpeg
         var env = ProcessInfo.processInfo.environment
         env["PATH"] = URL(fileURLWithPath: node).deletingLastPathComponent().path + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+        if let bundled { env["SYNAPLEX_BIN_DIR"] = bundled.path + "/runtime" }
         env["SYNAPLEX_APP"] = Bundle.main.bundlePath // 更新時才知道要重做哪一個 App
         process.environment = env
         FileManager.default.createFile(atPath: log.path, contents: nil, attributes: [.posixPermissions: 0o600])
@@ -138,7 +145,11 @@ let site = URL(string: "http://localhost:\(port)")!
             view.web.reload()
         }
     }
-    @objc private func showFolder() { if let folder = server?.currentDirectoryURL { NSWorkspace.shared.activateFileViewerSelecting([folder]) } }
+    @objc private func showFolder() {
+        // 下載版的程式在 App 裡，使用者要找的是影片庫
+        let library = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?.appendingPathComponent("Synaplex/data")
+        if let folder = bundled == nil ? server?.currentDirectoryURL : library { NSWorkspace.shared.activateFileViewerSelecting([folder]) }
+    }
     private func buildMenu() {
         let bar = NSMenu()
         /// target 是 nil 時，由目前的視窗或輸入框回應，例如拷貝和貼上。

@@ -1,0 +1,17 @@
+安裝：把「知萃」拖進旁邊的 Applications（應用程式），再從「應用程式」打開。
+
+第一次打開時，macOS 會說無法驗證知萃，因為它沒有經過 Apple 公證。請這樣做：
+1. 按「完成」，不要按「丟到垃圾桶」。
+2. 打開「系統設定」→「隱私權與安全性」，捲到最下面。
+3. 在「已阻擋知萃」旁邊按「強制打開」，再確認一次。
+之後就能直接打開，從知萃裡更新也不必重做。
+
+────────────────────────
+
+To install, drag 知萃 (Synaplex) onto Applications, then open it from your Applications folder.
+
+The first time, macOS says it cannot verify 知萃, because the app is not notarized by Apple:
+1. Click Done, not Move to Trash.
+2. Open System Settings > Privacy & Security and scroll to the bottom.
+3. Next to the message about 知萃, click Open Anyway and confirm.
+You only do this once. Updates from inside Synaplex do not need it again.

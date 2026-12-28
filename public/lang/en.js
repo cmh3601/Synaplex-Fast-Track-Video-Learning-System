@@ -483,6 +483,8 @@ export default {
   "正在更新，請稍候。": "An update is already running. Please wait.",
   "無法換上新版的檔案，知萃維持原本的版本。資料夾裡可能有同名的檔案。": "The new files could not be put in place, so Synaplex stays on its current version. The folder may contain a file with the same name.",
   "新版 {0} 在這台電腦上無法啟動，已退回 {1}。影片庫沒有受到影響。": "Version {0} does not start on this computer, so Synaplex went back to {1}. Your library was not affected.",
+  "無法取出新版的 App。請到 GitHub 下載新版，再把它拖進「應用程式」。": "The new app could not be unpacked. Download it from GitHub and drag it into Applications.",
+  "macOS 不允許換掉目前的 App。請到 GitHub 下載新版，再把它拖進「應用程式」。": "macOS did not allow the current app to be replaced. Download the new version from GitHub and drag it into Applications.",
   "{0}，第 {1} 次重試": "{0}, retry {1}",
   "Gemini 塞車": "Gemini is busy",
   "達到用量上限": "Usage limit reached",

@@ -6,3 +6,4 @@ dist/
 windows/.cache/
 windows/bin/
 windows/obj/
+app/.cache/

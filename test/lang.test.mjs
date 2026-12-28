@@ -54,7 +54,7 @@ test('介面上的每句中文都有英文，而且填入的位置一致', () =>
 });
 
 test('沒有漏掉標記的中文', () => {
-  const allowed = new Set(['中文', '知萃', '/Applications/知萃.app']); // 切換按鈕、寫死的 App 位置
+  const allowed = new Set(['中文', '知萃', '知萃.app', '/Applications/知萃.app']); // 切換按鈕、App 的檔名和位置
   const loose = files.flatMap((f) => scan(read(f)).loose.filter((s) => !allowed.has(s)).map((s) => `${f}: ${s}`));
   // 聽打和翻譯的指示是給 Gemini 看的，不跟著介面語言
   assert.deepEqual(loose.filter((s) => !s.startsWith('server/pipeline.mjs')), []);

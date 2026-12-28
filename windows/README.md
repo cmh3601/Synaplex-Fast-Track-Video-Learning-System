@@ -5,11 +5,11 @@ Windows 版和 macOS 版共用同一套伺服器與介面（`server/`、`public/
 | | macOS | Windows |
 | --- | --- | --- |
 | 桌面 App | Swift + WKWebView（`app/`） | C# WinForms + WebView2（`windows/Program.cs`，文字在 `Language.cs`） |
-| 執行環境 | 使用者自行安裝 Node.js、ffmpeg | 安裝包內含 Node.js 24 與 ffmpeg，不必另外安裝 |
-| 影片庫 | 專案的 `data/` | `%LOCALAPPDATA%\Synaplex\data` |
+| 執行環境 | App 內含 Node.js 24 與 ffmpeg | 安裝包內含 Node.js 24 與 ffmpeg |
+| 影片庫 | `~/Library/Application Support/Synaplex/data` | `%LOCALAPPDATA%\Synaplex\data` |
 | API key | 鑰匙圈 | DPAPI 加密（`%APPDATA%\Synaplex\gemini.key.dpapi`），只有同一個使用者帳號能解開 |
 | 結束程式 | SIGTERM | 標準輸入寫 `shutdown`（Windows 沒有 SIGTERM） |
-| 更新 | git | 從 GitHub 發佈頁下載安裝程式 |
+| 更新 | 從 GitHub 發佈頁下載，自動換掉 App | 從 GitHub 發佈頁下載安裝程式 |
 
 App 本身跑在 Windows 10/11 內建的 .NET Framework 4.8 與 Edge WebView2 上，
 不必另外安裝執行環境；安裝程式會在缺少 WebView2 時自動補裝。
@@ -49,7 +49,7 @@ dotnet build windows\Synaplex.Windows.csproj -c Release
 
 ## 測試與發佈
 
-`.github/workflows/windows.yml` 每次修改都會在 Windows 上製作安裝程式、跑 `npm test`，
+`.github/workflows/apps.yml` 每次修改都會在 Windows 上製作安裝程式、跑 `npm test`，
 再用 `test-installer.ps1` 實際安裝、開啟、更新和解除安裝一次。
 安裝程式和過程中的畫面截圖可以從該次執行的 Artifacts 下載。
 

@@ -35,6 +35,8 @@ private let english = [
     "知萃沒有回應": "Synaplex is not responding",
     "知萃停止執行了": "Synaplex stopped running",
     "程式可能已經停止，請重新打開知萃。": "The program may have stopped. Open Synaplex again.",
+    "請先把知萃移到「應用程式」": "Move Synaplex to Applications first",
+    "把知萃拖進「應用程式」資料夾，再從那裡打開。": "Drag 知萃 into your Applications folder, then open it from there.",
     "找不到知萃的資料夾": "The Synaplex folder was not found",
     "資料夾可能移動過。請選擇現在的「知萃」資料夾，裡面要有 server 和 data。": "It may have been moved. Choose the Synaplex folder that contains “server” and “data”.",
     "選擇資料夾": "Choose Folder",

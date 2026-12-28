@@ -16,7 +16,7 @@
 
 Long talks and lectures are hard to skim and harder to search. Synaplex is a personal workspace that turns them into text you can read, search and question, with every sentence linked to its moment in the video. It runs on your own computer, uses your own Gemini API key, and has no accounts. The program itself uses no third-party packages.
 
-> **Preview release.** Developed on macOS, with an app for Windows. The interface, guides and answers come in **English and Traditional Chinese**; switch at any time from the top bar, Settings, or the app's menu. Transcripts keep the original language, and subtitles can be translated into Traditional Chinese, English, Japanese or Korean.
+> **Preview release.** Developed on macOS, with apps for Mac and Windows. The interface, guides and answers come in **English and Traditional Chinese**; switch at any time from the top bar, Settings, or the app's menu. Transcripts keep the original language, and subtitles can be translated into Traditional Chinese, English, Japanese or Korean.
 
 ## What you can do
 
@@ -49,7 +49,7 @@ There are three ways to run Synaplex. They have the same features, and all of th
 | Version | Opens in | What you need |
 |---|---|---|
 | **Windows app** | Its own window | Windows 10 or 11 (64-bit). Everything else is included. |
-| **Mac app** | Its own window | [Node.js](https://nodejs.org) 24 or later, [ffmpeg](https://ffmpeg.org) and the Xcode Command Line Tools |
+| **Mac app** | Its own window | macOS 13.5 or later on Apple silicon. Everything else is included. |
 | **Web version** | Your browser, on macOS, Windows or Linux | [Node.js](https://nodejs.org) 24 or later and [ffmpeg](https://ffmpeg.org) |
 
 ### Windows app
@@ -60,16 +60,11 @@ Download `Synaplex-Setup-<version>-x64.exe` from the [latest release](https://gi
 
 ### Mac app
 
-With [Homebrew](https://brew.sh) and the Xcode Command Line Tools installed (`xcode-select --install`), this builds **知萃** and puts it in your Applications folder:
+Download `Synaplex-Mac-<version>-arm64.dmg` from the [latest release](https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System/releases/latest), open it, and drag **知萃** onto Applications. Node.js and ffmpeg are included. Your library is in `~/Library/Application Support/Synaplex/data` and is kept when you update or delete the app.
 
-```bash
-brew install node ffmpeg
-git clone https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System.git
-cd Synaplex-Fast-Track-Video-Learning-System
-app/build.sh
-```
+> The app is not notarized by Apple, so macOS blocks it the first time you open it. Click **Done**, open **System Settings → Privacy & Security**, scroll to the bottom and choose **Open Anyway**. You only do this once. On an Intel Mac, use the web version below.
 
-Keep the downloaded folder. The app runs from it, and your library is inside.
+If you already use a Mac app you built yourself, quit it first. Copy everything inside the `data/` folder of the project into the folder above, then replace the app. If you connected an AI assistant, copy its command again from Settings.
 
 ### Web version
 
@@ -114,7 +109,7 @@ You can play videos, take notes and load subtitle files without a key.
 
 Synaplex checks for a new version once a week, and you can check at any time under **Settings → Updates**. Nothing is installed until you click the button. It backs up the database, tries the new version on a copy, and goes back to the old one if it does not start. Your library is kept. If you have changed the code yourself, it will not overwrite your changes.
 
-The Windows app updates with an installer instead: it backs up the database, downloads the new installer from GitHub, checks that it is intact, then closes and opens it.
+The downloaded Mac and Windows apps get the new version from the GitHub release and check that it is intact. The Mac app then tries it and replaces itself. The Windows app closes and opens the installer.
 
 Versions before 1.2.0 have no updater. Run this once in the Synaplex folder, then restart:
 
@@ -143,7 +138,7 @@ Synaplex includes a read-only MCP server, so Claude Code, Codex and Gemini (Anti
 
 ## Privacy and cost
 
-- Your library stays on your computer: in the `data/` folder, or in `%LOCALAPPDATA%\Synaplex\data` with the Windows app. Back up that folder to back up everything except the API key.
+- Your library stays on your computer: in the `data/` folder for the web version, in `~/Library/Application Support/Synaplex/data` for the Mac app, or in `%LOCALAPPDATA%\Synaplex\data` for the Windows app. Back up that folder to back up everything except the API key.
 - Google receives the audio and a compressed copy of a video when you analyse it, or only the link for YouTube. Translations and questions send the title and transcript, and questions also include the recent conversation. Notes and tags are never sent to Google.
 - With a free-tier Gemini key, Google may use what you send to improve its products. See the [Gemini API terms](https://ai.google.dev/gemini-api/terms).
 - The weekly update check contacts only GitHub and sends nothing from your library. You can turn it off in Settings.
@@ -161,6 +156,8 @@ npm test
 Tests use a fake Gemini server, so they need no key and cost nothing. The server is plain Node.js, the interface is plain JavaScript, and there is no build step. Design notes are in [docs/DESIGN.md](docs/DESIGN.md) (Traditional Chinese).
 
 To build the Windows installer, see [windows/README.md](windows/README.md) (Traditional Chinese).
+
+To build the Mac app from source, run `app/build.sh` (it keeps using this folder) or `app/package.sh` (the version people download).
 
 ## Contributing
 

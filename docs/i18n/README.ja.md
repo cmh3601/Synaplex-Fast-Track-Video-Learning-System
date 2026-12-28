@@ -16,7 +16,7 @@
 
 長い講演や講義は、ざっと見るのも検索するのも大変です。Synaplex は、動画を「読める・探せる・質問できる」テキストに変える個人用の学習ツールです。すべての文が動画のその瞬間につながっています。自分のパソコンで動き、自分の Gemini API キーを使います。アカウントは必要ありません。プログラム自体は外部パッケージを使っていません。
 
-> **プレビュー版です。** macOS で開発しており、Windows アプリもあります。画面、ガイド、回答は**英語と繁体字中国語**に対応し、上部のバー、設定、アプリのメニューからいつでも切り替えられます。文字起こしは元の言語のまま残り、字幕は繁体字中国語、英語、日本語、韓国語に翻訳できます。
+> **プレビュー版です。** macOS で開発しており、Mac と Windows のアプリがあります。画面、ガイド、回答は**英語と繁体字中国語**に対応し、上部のバー、設定、アプリのメニューからいつでも切り替えられます。文字起こしは元の言語のまま残り、字幕は繁体字中国語、英語、日本語、韓国語に翻訳できます。
 
 ## できること
 
@@ -49,7 +49,7 @@ Synaplex には 3 つの使い方があります。機能は同じで、どれ�
 | 種類 | 開く場所 | 必要なもの |
 |---|---|---|
 | **Windows アプリ** | 専用のウィンドウ | Windows 10 または 11（64 ビット）。ほかはすべて含まれています |
-| **Mac アプリ** | 専用のウィンドウ | [Node.js](https://nodejs.org) 24 以降、[ffmpeg](https://ffmpeg.org)、Xcode Command Line Tools |
+| **Mac アプリ** | 専用のウィンドウ | macOS 13.5 以降、Apple シリコン。ほかはすべて含まれています |
 | **Web 版** | ブラウザ（macOS、Windows、Linux） | [Node.js](https://nodejs.org) 24 以降と [ffmpeg](https://ffmpeg.org) |
 
 ### Windows アプリ
@@ -60,16 +60,11 @@ Synaplex には 3 つの使い方があります。機能は同じで、どれ�
 
 ### Mac アプリ
 
-[Homebrew](https://brew.sh) と Xcode Command Line Tools（`xcode-select --install`）を入れてから次を実行すると、**知萃** がアプリケーションフォルダに入ります。
+[最新リリース](https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System/releases/latest)から `Synaplex-Mac-<バージョン>-arm64.dmg` をダウンロードして開き、**知萃** を Applications にドラッグします。Node.js と ffmpeg も含まれています。ライブラリは `~/Library/Application Support/Synaplex/data` にあり、アプリを更新したり削除したりしても残ります。
 
-```bash
-brew install node ffmpeg
-git clone https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System.git
-cd Synaplex-Fast-Track-Video-Learning-System
-app/build.sh
-```
+> Apple の公証を受けていないため、初回は macOS にブロックされます。アプリをゴミ箱に入れずにメッセージを閉じ、**システム設定 → プライバシーとセキュリティ** の一番下で **このまま開く** を選んでください。必要なのは一度だけです。Intel の Mac では、下の Web 版を使ってください。
 
-ダウンロードしたフォルダは残しておいてください。アプリはその中のプログラムを使い、ライブラリもそこにあります。
+自分でビルドした Mac アプリを使っている場合は、先に終了してください。プロジェクトの `data/` フォルダの中身をすべて上のフォルダにコピーしてから、アプリを入れ替えます。AI アシスタントとつないでいる場合は、設定からコマンドをもう一度コピーしてください。
 
 ### Web 版
 
@@ -114,7 +109,7 @@ Linux：パッケージマネージャーで Node.js、ffmpeg、Git を入れ、
 
 Synaplex は週に一度、新しいバージョンを確認します。**Settings → Updates（設定 → 更新）** からいつでも手動で確認できます。ボタンを押すまでインストールはされません。データベースをバックアップし、コピーで新しいバージョンを試し、起動しなければ元に戻します。ライブラリはそのまま残ります。自分でコードを変更している場合、その変更を上書きすることはありません。
 
-Windows アプリはインストーラーで更新します。データベースをバックアップし、GitHub から新しいインストーラーをダウンロードして破損がないか確認したあと、Synaplex を閉じてインストーラーを開きます。
+ダウンロード版の Mac アプリと Windows アプリは、GitHub のリリースから新しいバージョンを取得し、破損がないか確認します。Mac アプリは試しに起動してから自分自身を置き換えます。Windows アプリは Synaplex を閉じてインストーラーを開きます。
 
 1.2.0 より前のバージョンには更新機能がありません。Synaplex のフォルダで一度だけ次を実行し、再起動してください。
 
@@ -143,7 +138,7 @@ git pull
 
 ## プライバシーと費用
 
-- ライブラリは自分のパソコンに保存されます。通常は `data/` フォルダ、Windows アプリでは `%LOCALAPPDATA%\Synaplex\data` です。このフォルダをバックアップすれば、API キー以外のすべてを保存できます。
+- ライブラリは自分のパソコンに保存されます。Web 版は `data/` フォルダ、Mac アプリは `~/Library/Application Support/Synaplex/data`、Windows アプリは `%LOCALAPPDATA%\Synaplex\data` です。このフォルダをバックアップすれば、API キー以外のすべてを保存できます。
 - 動画を分析するとき、Google には音声と圧縮した動画が送られます。YouTube の場合はリンクだけです。翻訳と質問ではタイトルと文字起こしが送られ、質問では最近の会話も送られます。メモとタグは Google に送られません。
 - 無料枠の Gemini キーでは、送信した内容を Google が製品の改善に使うことがあります。[Gemini API の規約](https://ai.google.dev/gemini-api/terms) を確認してください。
 - 週に一度の更新確認では GitHub にだけ接続し、ライブラリの内容は送りません。設定でオフにできます。
@@ -161,6 +156,8 @@ npm test
 テストは偽の Gemini サーバーを使うため、キーも費用も不要です。サーバーは素の Node.js、画面は素の JavaScript で、ビルド作業はありません。設計の記録は [docs/DESIGN.md](../DESIGN.md)（繁体字中国語）にあります。
 
 Windows インストーラーの作り方は [windows/README.md](../../windows/README.md)（繁体字中国語）をご覧ください。
+
+Mac アプリをソースから作るには、`app/build.sh`（このフォルダを使い続ける版）または `app/package.sh`（配布用の版）を実行します。
 
 ## コントリビューション
 
