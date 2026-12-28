@@ -3,7 +3,7 @@ name: Mac and Windows apps
 on:
   workflow_dispatch:
   push:
-    branches: [main, mac-app]
+    branches: [main]
     tags: ['v*']
     paths: &paths
       - 'app/**'
