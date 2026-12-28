@@ -5,7 +5,7 @@
 .DESCRIPTION
   先執行 windows\build.ps1，再執行這支。它會使用這台電腦的 %LOCALAPPDATA%\Synaplex，
   所以只在裡面還沒有影片庫時才會執行，不會碰到你自己的資料。
-  畫面存在 dist\screenshots\，可以直接看出版面有沒有問題。
+  畫面存在 dist\windows-screenshots.html，用瀏覽器打開就能看出版面有沒有問題。
 #>
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -14,10 +14,11 @@ $Version = (Get-Content (Join-Path $Root 'package.json') -Raw -Encoding UTF8 | C
 $Setup = Join-Path $Root "dist\Synaplex-Setup-$Version-x64.exe"
 $Target = Join-Path $env:LOCALAPPDATA 'Programs\Synaplex 安裝測試' # 不用 TEMP：它可能是短檔名，比對程序位置時會對不上
 $Library = Join-Path $env:LOCALAPPDATA 'Synaplex\data'
-$Shots = Join-Path $Root 'dist\screenshots'
+$Shots = Join-Path $Root 'dist\windows-screenshots.html'
 $Menu = Join-Path ([Environment]::GetFolderPath('Programs')) '知萃\知萃 Synaplex.lnk'
 if (Test-Path $Library) { throw "這台電腦已經有影片庫（$Library），為了不動到它，不執行測試。" }
-New-Item -ItemType Directory -Force $Library, $Shots | Out-Null
+New-Item -ItemType Directory -Force $Library | Out-Null
+Set-Content $Shots "<!doctype html><meta charset=`"utf-8`"><title>Synaplex $Version on Windows</title><style>img{max-width:100%;border:1px solid #999}</style>" -Encoding utf8
 Set-Content (Join-Path $Library 'keep.txt') 'keep me'
 
 function Assert($Condition, [string]$Message) { if (-not $Condition) { throw $Message } }
@@ -37,7 +38,9 @@ function Open-App([string]$Shot) {
     $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
     $image = New-Object System.Drawing.Bitmap $area.Width, $area.Height
     [System.Drawing.Graphics]::FromImage($image).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
-    $image.Save((Join-Path $Shots "$Shot.png"))
+    $png = New-Object System.IO.MemoryStream
+    $image.Save($png, [System.Drawing.Imaging.ImageFormat]::Png)
+    Add-Content $Shots "<h2>$Shot</h2><img src=`"data:image/png;base64,$([Convert]::ToBase64String($png.ToArray()))`">" -Encoding utf8
     Write-Host "  視窗標題：$((Get-Process Synaplex).MainWindowTitle)"
 }
 

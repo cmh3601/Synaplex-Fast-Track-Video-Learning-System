@@ -61,8 +61,8 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: windows-screenshots
-          path: dist/screenshots/*.png
+          path: dist/windows-screenshots.html
+          archive: false # 不壓縮，點一下就能在瀏覽器看
           if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v7

@@ -14,6 +14,7 @@ const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'synaplex-upda
 const hub = path.join(tmp, 'hub'); const mine = path.join(tmp, 'mine');
 process.env.SYNAPLEX_DATA = path.join(tmp, 'unit'); // 載入前先指到暫存位置，測試才不會打開真正的影片庫
 const { changes, compare } = await import('../server/update.mjs');
+const { close } = await import('../server/db.mjs');
 const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const env = { ...process.env, SYNAPLEX_PORT: String(PORT), SYNAPLEX_DATA: path.join(tmp, 'data'), SYNAPLEX_KEYCHAIN_SERVICE: `Synaplex update test ${process.pid}`, XDG_CONFIG_HOME: path.join(tmp, 'config'), APPDATA: path.join(tmp, 'config'), SYNAPLEX_GEMINI_BASE: 'http://127.0.0.1:9', SYNAPLEX_CONTROL: 'stdin' };
 let server; let exited = false;
@@ -45,6 +46,7 @@ before(async () => {
 });
 after(async () => {
   if (!exited) { const gone = new Promise((r) => { server.once('exit', r); }); server.kill(); await gone; }
+  close(); // 這個測試自己也開著資料庫，Windows 不能刪除使用中的檔案
   await fs.promises.rm(tmp, { recursive: true, force: true, maxRetries: 5 }); // rmSync 在 Windows 刪不掉 git 的唯讀檔案
 });
 
