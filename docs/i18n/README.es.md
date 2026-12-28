@@ -34,7 +34,7 @@ Las charlas y clases largas son difíciles de hojear y aún más de buscar. Syna
 
 ## Capturas
 
-Los vídeos que aparecen se crearon para este proyecto. Las capturas muestran la interfaz en chino tradicional.
+Los vídeos, las transcripciones y las respuestas que aparecen son ejemplos creados para este proyecto. Las capturas muestran la interfaz en inglés.
 
 | Biblioteca | Vista de lectura |
 |---|---|

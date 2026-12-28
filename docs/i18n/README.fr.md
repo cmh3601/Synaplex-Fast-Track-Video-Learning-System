@@ -34,7 +34,7 @@ Les longues conférences sont difficiles à parcourir et plus encore à fouiller
 
 ## Captures d’écran
 
-Les vidéos présentées ont été créées pour ce projet. Les captures montrent l’interface en chinois traditionnel.
+Les vidéos, transcriptions et réponses présentées sont des exemples créés pour ce projet. Les captures montrent l’interface en anglais.
 
 | Bibliothèque | Vue de lecture |
 |---|---|

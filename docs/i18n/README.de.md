@@ -34,7 +34,7 @@ Lange Vorträge lassen sich schwer überfliegen und noch schwerer durchsuchen. S
 
 ## Bildschirmfotos
 
-Die gezeigten Videos wurden für dieses Projekt erstellt. Die Bilder zeigen die Oberfläche auf traditionellem Chinesisch.
+Die gezeigten Videos, Transkripte und Antworten sind Beispiele, die für dieses Projekt erstellt wurden. Die Bilder zeigen die englische Oberfläche.
 
 | Bibliothek | Leseansicht |
 |---|---|

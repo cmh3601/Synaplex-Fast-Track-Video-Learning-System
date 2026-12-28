@@ -34,7 +34,7 @@ Long talks and lectures are hard to skim and harder to search. Synaplex is a per
 
 ## Screenshots
 
-The videos shown here were made for this project. The screenshots use the Traditional Chinese interface.
+The videos, transcripts and answers shown here are examples made for this project.
 
 | Library | Reading view |
 |---|---|

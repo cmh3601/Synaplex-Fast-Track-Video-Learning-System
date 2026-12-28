@@ -14,7 +14,7 @@ https://github.com/user-attachments/assets/4384968d-5c6c-4681-9ff7-2bde6ae4409a
   <a href="README.de.md">Deutsch</a>
 </p>
 
-![知萃工作台：影片、聲紋軸與雙語逐字稿](../images/workbench.png)
+![知萃工作台：影片、聲紋軸與雙語逐字稿](../images/zh-TW/workbench.png)
 
 長篇演講和課程很難快速瀏覽，更難搜尋。知萃（Synaplex）是個人用的學習工具，把影片變成可以閱讀、搜尋、提問的文字，而且每一句都連回影片裡的那一刻。它在你自己的電腦上執行，使用你自己的 Gemini API key，不需要帳號。程式本身沒有使用任何第三方套件。
 
@@ -34,15 +34,15 @@ https://github.com/user-attachments/assets/4384968d-5c6c-4681-9ff7-2bde6ae4409a
 
 ## 畫面
 
-以下示範影片都是為這個專案製作的。
+畫面中的影片、逐字稿和回答，都是為這個專案製作的示範內容。
 
 | 影片庫 | 閱讀模式 |
 |---|---|
-| ![影片庫](../images/library.png) | ![閱讀模式](../images/read.png) |
+| ![影片庫](../images/zh-TW/library.png) | ![閱讀模式](../images/zh-TW/read.png) |
 | **附時間的問答** | **放入影片** |
-| ![附時間的問答](../images/ask.png) | ![放入影片](../images/add.png) |
+| ![附時間的問答](../images/zh-TW/ask.png) | ![放入影片](../images/zh-TW/add.png) |
 
-![什麼都能搜尋](../images/search.png)
+![什麼都能搜尋](../images/zh-TW/search.png)
 
 ## 快速開始
 
