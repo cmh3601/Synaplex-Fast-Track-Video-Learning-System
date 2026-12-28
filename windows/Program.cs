@@ -55,6 +55,8 @@ namespace Synaplex.Windows
     {
         private static readonly int Port = ParsePort();
         private static readonly string SiteUrl = "http://localhost:" + Port;
+        /// 問程式狀態時直接連 IPv4：Windows 會先試 localhost 的 IPv6 位址，光等它失敗就超過 2 秒。
+        private static readonly string ApiUrl = "http://127.0.0.1:" + Port;
         private static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
 
         private readonly WebView2 _web = new WebView2();
@@ -468,7 +470,7 @@ namespace Synaplex.Windows
         {
             try
             {
-                return await Http.GetStringAsync(SiteUrl + "/" + path).ConfigureAwait(true);
+                return await Http.GetStringAsync(ApiUrl + "/" + path).ConfigureAwait(true);
             }
             catch
             {

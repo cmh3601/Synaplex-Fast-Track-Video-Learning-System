@@ -25,7 +25,7 @@ function Wait-Until([scriptblock]$Test, [string]$Message, [int]$Seconds = 60) {
     foreach ($i in 1..($Seconds * 4)) { if (& $Test) { return }; Start-Sleep -Milliseconds 250 }
     throw $Message
 }
-function Get-State { try { Invoke-RestMethod 'http://localhost:4711/api/state' -TimeoutSec 5 } catch { $null } }
+function Get-State { try { Invoke-RestMethod 'http://127.0.0.1:4711/api/state' -TimeoutSec 5 } catch { $null } }
 function Get-Running { Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($Target) } }
 function Open-App([string]$Shot) {
     Start-Process (Join-Path $Target 'Synaplex.exe')

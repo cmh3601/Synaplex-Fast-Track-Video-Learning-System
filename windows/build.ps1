@@ -128,11 +128,15 @@ try {
     foreach ($i in 1..60) {
         if ($server.HasExited) { break }
         try {
-            $state = Invoke-RestMethod 'http://localhost:4799/api/state' -TimeoutSec 2
+            # 不用 localhost：Windows 會先試 IPv6，光等它失敗就超過 2 秒
+            $state = Invoke-RestMethod 'http://127.0.0.1:4799/api/state' -TimeoutSec 5
             if ($state.version -eq $Version) { $ok = $true; break }
         } catch { Start-Sleep -Milliseconds 250 }
     }
-    if (-not $ok) { throw '伺服器沒有在預期時間內啟動' }
+    if (-not $ok) {
+        if (-not $server.HasExited) { $server.Kill(); $server.WaitForExit() }
+        throw "伺服器沒有在預期時間內啟動（結束代碼 $($server.ExitCode)）：$($server.StandardOutput.ReadToEnd()) $($server.StandardError.ReadToEnd())"
+    }
     $ffmpegVersion = & (Join-Path $Stage 'runtime\ffmpeg.exe') -version | Select-Object -First 1
     Write-Host "  伺服器 OK；$ffmpegVersion"
 } finally {

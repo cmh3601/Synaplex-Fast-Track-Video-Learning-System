@@ -21,6 +21,11 @@ test('解除安裝只刪知萃自己的檔案，不會整個資料夾刪掉', ()
   assert.ok(staged.length >= 10); assert.deepEqual([...staged, 'runtime', 'licenses'].filter((f) => !removed.has(f)), []);
 });
 
+test('問程式狀態時直接連 127.0.0.1；Windows 連 localhost 要先等 IPv6 失敗，會超過逾時', () => {
+  assert.match(read('windows/Program.cs'), /ApiUrl = "http:\/\/127\.0\.0\.1:"[\s\S]*GetStringAsync\(ApiUrl/);
+  for (const f of ['build.ps1', 'test-installer.ps1']) assert.doesNotMatch(read(`windows/${f}`), /RestMethod 'http:\/\/localhost/);
+});
+
 test('App 和伺服器用同一個位置放下載好的安裝程式', () => {
   assert.match(read('server/releases.mjs'), /path\.join\(DATA, 'update'\)[\s\S]*'Synaplex-Setup\.exe'/);
   assert.match(read('windows/Program.cs'), /Path\.Combine\(_dataDir, "update", "Synaplex-Setup\.exe"\)/);

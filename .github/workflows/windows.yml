@@ -45,13 +45,16 @@ jobs:
         run: powershell -NoProfile -ExecutionPolicy Bypass -File windows\build.ps1
 
       # 直接用安裝包內含的 Node.js 和 ffmpeg 測試。
+      # 前一步失敗也繼續，一次就能看到所有問題。
       - name: Run tests
+        if: success() || failure()
         shell: pwsh
         run: |
           $env:PATH = "$PWD\dist\Synaplex\runtime;$env:PATH"
           npm test
 
       - name: Install, open, update and uninstall
+        if: (success() || failure()) && hashFiles('dist/Synaplex-Setup-*.exe') != ''
         shell: pwsh
         run: ./windows/test-installer.ps1
 
