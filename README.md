@@ -166,7 +166,7 @@ To build the Windows installer, see [windows/README.md](windows/README.md) (Trad
 
 **Pull requests are welcome. Help me refine the video learning system I am building.**
 
-**歡迎大家提出 PR，精進我開發的影音系統。**
+**歡迎大家提出 PR，精進極速影音學習系統。**
 
 Interface translations, Windows and Linux testing, and better transcripts are especially useful. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
