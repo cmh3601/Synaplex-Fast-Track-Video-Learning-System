@@ -3,7 +3,7 @@ name: Windows installer
 on:
   workflow_dispatch:
   push:
-    branches: [main, windows-app]
+    branches: [main]
     tags: ['v*']
     paths:
       - 'windows/**'
