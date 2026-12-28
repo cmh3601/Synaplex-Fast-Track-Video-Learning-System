@@ -161,7 +161,7 @@ npm test
 
 ## 參與貢獻
 
-**歡迎大家提出 PR，精進我開發的影音系統。**
+**歡迎大家提出 PR，精進極速影音學習系統。**
 
 特別需要：介面翻譯、Windows 與 Linux 測試，以及更準確的逐字稿。請先閱讀 [CONTRIBUTING.md](../../CONTRIBUTING.md)。
 

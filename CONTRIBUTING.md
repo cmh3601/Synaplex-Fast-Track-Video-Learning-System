@@ -2,7 +2,7 @@
 
 **Pull requests are welcome. Help me refine the video learning system I am building.**
 
-**歡迎大家提出 PR，精進我開發的影音系統。**
+**歡迎大家提出 PR，精進極速影音學習系統。**
 
 ## Before you start
 
