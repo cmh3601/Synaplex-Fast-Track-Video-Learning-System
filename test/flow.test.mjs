@@ -48,6 +48,19 @@ after(async () => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
+test('第一次打開依瀏覽器決定語言，之後可以切換，錯誤訊息和網頁一起換', async () => {
+  const open = async (language) => (await fetch(`${base}/settings`, { headers: { 'accept-language': language } })).text();
+  assert.match(await open('en-US,en;q=0.9'), /<html lang="en">[\s\S]*Skip to main content/);
+  assert.equal((await api('GET', '/api/state')).data.lang, 'en');
+  assert.match((await api('GET', '/api/state')).data.models[0].note, /^Fastest/);
+  assert.equal((await api('GET', '/api/videos/0000000000000000')).data.error, 'This video could not be found');
+  assert.match(await open('zh-TW'), /<html lang="en">/, '選過之後不再看瀏覽器');
+  assert.equal((await api('POST', '/api/lang', { lang: 'fr' })).status, 400);
+  assert.deepEqual((await api('POST', '/api/lang', { lang: 'zh' })).data, { lang: 'zh' });
+  assert.match(await open('en'), /<html lang="zh-Hant-TW">[\s\S]*跳到主要內容/);
+  assert.equal((await api('GET', '/api/videos/0000000000000000')).data.error, '找不到這支影片');
+});
+
 test('沒有金鑰時也能放入影片並播放', async () => {
   const f = clip('測試影片.mp4', ['-f', 'lavfi', '-i', 'testsrc=s=320x180:d=70', '-f', 'lavfi', '-i', 'sine=300:d=70', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest']);
   id = (await upload(f)).id;

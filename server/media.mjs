@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { L } from './i18n.mjs';
 
 /** 執行 ffmpeg 或 ffprobe；signal 中止時會結束子程序。 */
 function exec(cmd, args, { signal, onStdout, onProgress } = {}) {
@@ -13,10 +14,10 @@ function exec(cmd, args, { signal, onStdout, onProgress } = {}) {
       const m = onProgress && s.match(/time=(\d+):(\d+):([\d.]+)/);
       if (m) onProgress(+m[1] * 3600 + +m[2] * 60 + +m[3]);
     });
-    p.on('error', (e) => reject(e.code === 'ENOENT' ? new Error(`找不到 ${cmd}，請先安裝 ffmpeg`) : e));
+    p.on('error', (e) => reject(e.code === 'ENOENT' ? new Error(L`找不到 ${cmd}，請先安裝 ffmpeg`) : e));
     p.on('close', (code) => (code === 0
       ? resolve(Buffer.concat(out))
-      : reject(new Error(err.trim().split('\n').at(-1) || `${cmd} 結束代碼 ${code}`))));
+      : reject(new Error(err.trim().split('\n').at(-1) || L`${cmd} 結束代碼 ${code}`))));
   });
 }
 /** 只准讀指定的檔案；有些影片格式其實是清單，會指向別的檔案或網址。 */
@@ -26,12 +27,12 @@ const ff = (args, opts) => exec('ffmpeg', ['-hide_banner', '-nostdin', '-y', ...
 export async function probe(file) {
   const raw = await exec('ffprobe', ['-v', 'error', ...LOCAL, '-show_format', '-show_streams', '-of', 'json', file]);
   const info = JSON.parse(raw);
-  if (/hls|dash|concat|sdp|rtsp|imf/.test(info.format?.format_name ?? '')) throw new Error('這是播放清單，不是影片檔');
+  if (/hls|dash|concat|sdp|rtsp|imf/.test(info.format?.format_name ?? '')) throw new Error(L`這是播放清單，不是影片檔`);
   const streams = info.streams ?? [];
   const v = streams.find((s) => s.codec_type === 'video' && !s.disposition?.attached_pic);
   const a = streams.find((s) => s.codec_type === 'audio');
   const duration = Number(info.format?.duration ?? v?.duration ?? a?.duration ?? 0);
-  if ((!v && !a) || !(duration > 0)) throw new Error('這個檔案沒有可播放的影像或聲音');
+  if ((!v && !a) || !(duration > 0)) throw new Error(L`這個檔案沒有可播放的影像或聲音`);
   const turned = Math.abs(Number(v?.side_data_list?.find((d) => d.rotation !== undefined)?.rotation ?? 0)) % 180 === 90;
   return {
     duration, video: v?.codec_name ?? null, audio: a?.codec_name ?? null, format: info.format?.format_name ?? '',

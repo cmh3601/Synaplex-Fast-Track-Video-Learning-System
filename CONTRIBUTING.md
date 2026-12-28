@@ -14,8 +14,9 @@
 
 1. Fork the repository and create a branch.
 2. Run `npm start` to try your change and `npm test` to check it. Tests use a fake Gemini server and need no API key.
-3. Add a test when you change behaviour.
-4. Describe what changed and why. Add a screenshot for interface changes.
+3. Add a test when you change behaviour. Interface text is written in Traditional Chinese in the code, with English in `public/lang/en.js`; add both.
+4. Leave the version in `package.json` alone. I raise it when I publish, because installed copies offer an update when it goes up.
+5. Describe what changed and why. Add a screenshot for interface changes.
 
 The project has no third-party packages, and I would like to keep it that way. Please ask before adding one.
 

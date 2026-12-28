@@ -7,6 +7,8 @@ import WebKit
     let web: WKWebView
     /// 載入失敗時通知 App，例如程式已經停止。
     var onLost: (() -> Void)?
+    /// 網頁載入後告知目前的語言。
+    var onLanguage: ((Language) -> Void)?
     private let site: URL
     private let waiting = NSStackView()
     private var watching: [NSKeyValueObservation] = []
@@ -23,12 +25,12 @@ import WebKit
         web = WKWebView(frame: NSRect(x: 0, y: 0, width: 1360, height: 860), configuration: setup)
         window = NSWindow(contentRect: web.frame, styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         super.init()
-        setup.userContentController.add(self, name: "print")
+        setup.userContentController.add(self, name: "print"); setup.userContentController.add(self, name: "language")
         web.navigationDelegate = self; web.uiDelegate = self
         web.allowsBackForwardNavigationGestures = true
         let zoom = UserDefaults.standard.double(forKey: "Zoom"); if zoom > 0 { web.pageZoom = zoom }
 
-        window.title = "知萃"; window.titleVisibility = .hidden; window.titlebarAppearsTransparent = true
+        window.title = L("知萃"); window.titleVisibility = .hidden; window.titlebarAppearsTransparent = true
         window.backgroundColor = NSColor(srgbRed: 0.17, green: 0.04, blue: 0.08, alpha: 1)
         window.isReleasedWhenClosed = false; window.tabbingMode = .disallowed
         window.minSize = NSSize(width: 640, height: 520); window.collectionBehavior = [.fullScreenPrimary]
@@ -44,7 +46,7 @@ import WebKit
     private func buildContent() {
         let content = NSView(frame: web.frame); web.autoresizingMask = [.width, .height]; web.isHidden = true
         let spinner = NSProgressIndicator(); spinner.style = .spinning; spinner.appearance = NSAppearance(named: .darkAqua); spinner.startAnimation(nil)
-        let label = NSTextField(labelWithString: "正在啟動知萃⋯"); label.textColor = .white; label.font = .systemFont(ofSize: 15)
+        let label = NSTextField(labelWithString: L("正在啟動知萃⋯")); label.textColor = .white; label.font = .systemFont(ofSize: 15)
         waiting.orientation = .vertical; waiting.spacing = 12; waiting.addArrangedSubview(spinner); waiting.addArrangedSubview(label)
         waiting.translatesAutoresizingMaskIntoConstraints = false
         content.addSubview(web); content.addSubview(waiting); window.contentView = content
@@ -61,6 +63,8 @@ import WebKit
     @objc func zoomOut() { zoom(to: web.pageZoom - 0.1) }
     @objc func zoomReset() { zoom(to: 1) }
     private func zoom(to value: CGFloat) { web.pageZoom = min(2, max(0.5, (value * 10).rounded() / 10)); UserDefaults.standard.set(Double(web.pageZoom), forKey: "Zoom") }
+    /// 由網頁來換，設定才會存進影片庫，還在傳檔時也會先詢問。
+    func change(to language: Language) { web.evaluateJavaScript("window.dispatchEvent(new CustomEvent('set-language', { detail: '\(language.rawValue)' }))") }
     @objc func openInBrowser() { NSWorkspace.shared.open(web.url.flatMap { isSite($0) ? $0 : nil } ?? site) }
     @objc func printPage() {
         guard window.attachedSheet == nil else { return }
@@ -116,7 +120,10 @@ import WebKit
         onLost?()
     }
     func webViewWebContentProcessDidTerminate(_ view: WKWebView) { web.reload() }
-    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) { printPage() }
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.host == site.host else { return }
+        if message.name == "print" { printPage() } else if let language = (message.body as? String).flatMap(Language.init) { onLanguage?(language) }
+    }
 
     // MARK: 選檔案與存檔
     func webView(_ view: WKWebView, runOpenPanelWith options: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo) async -> [URL]? { await chooseFiles(multiple: options.allowsMultipleSelection) }
@@ -133,22 +140,22 @@ import WebKit
     /// 先寫到暫存位置，完成後才換掉使用者選的檔案，中途失敗不會弄丟舊檔。
     func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String) async -> URL? {
         guard let final = await chooseDestination(suggestedFilename) else { return nil }
-        guard let folder = try? FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: final, create: true) else { warn("無法存檔", "請換一個位置再試一次。"); return nil }
+        guard let folder = try? FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: final, create: true) else { warn(L("無法存檔"), L("請換一個位置再試一次。")); return nil }
         let temp = folder.appendingPathComponent(final.lastPathComponent)
         saves[ObjectIdentifier(download)] = (temp, final)
         return temp
     }
     func downloadDidFinish(_ download: WKDownload) {
         guard let save = saves.removeValue(forKey: ObjectIdentifier(download)) else { return }
-        do { _ = try FileManager.default.replaceItemAt(save.final, withItemAt: save.temp) } catch { warn("無法存檔", error.localizedDescription) }
+        do { _ = try FileManager.default.replaceItemAt(save.final, withItemAt: save.temp) } catch { warn(L("無法存檔"), error.localizedDescription) }
         try? FileManager.default.removeItem(at: save.temp.deletingLastPathComponent())
     }
     func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
         guard let save = saves.removeValue(forKey: ObjectIdentifier(download)) else { return } // 使用者按了取消
         try? FileManager.default.removeItem(at: save.temp.deletingLastPathComponent())
-        warn("無法存檔", error.localizedDescription)
+        warn(L("無法存檔"), error.localizedDescription)
     }
     private func warn(_ title: String, _ text: String) {
-        let alert = NSAlert(); alert.messageText = title; alert.informativeText = text; alert.addButton(withTitle: "好"); alert.beginSheetModal(for: window)
+        let alert = NSAlert(); alert.messageText = title; alert.informativeText = text; alert.addButton(withTitle: L("好")); alert.beginSheetModal(for: window)
     }
 }

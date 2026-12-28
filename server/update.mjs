@@ -1,0 +1,127 @@
+import { execFile, spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { DATA, HOST, ROOT } from './config.mjs';
+import { setSetting, setting, snapshot } from './db.mjs';
+import { L, lang } from './i18n.mjs';
+
+const exec = promisify(execFile);
+const WEEK = 7 * 24 * 3600 * 1000;
+const REMOTE = 'refs/remotes/origin/main';
+export const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+
+/** 只讀公開的內容：不詢問密碼，也不動用電腦裡存的 GitHub 登入資料。 */
+async function git(...args) {
+  const { stdout } = await exec('git', ['-c', 'credential.helper=', ...args], { cwd: ROOT, timeout: 120000, maxBuffer: 1 << 24, windowsHide: true,
+    env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_SSH_COMMAND: 'ssh -o BatchMode=yes' } });
+  return stdout.trim();
+}
+const works = (...args) => git(...args).then(() => true, () => false);
+
+/** 比較版本號，a 比較新時大於 0。 */
+export function compare(a, b) {
+  const [x, y] = [a, b].map((v) => v.split('.').map(Number));
+  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+}
+/** 從版本紀錄取出比目前新的條目；每版先寫中文，英文放在「### English」之後。 */
+export function changes(text, current, latest, language = 'zh') {
+  return text.split(/^## /m).slice(1).map((part) => ({
+    version: /^\d+\.\d+\.\d+/.exec(part)?.[0],
+    items: ((language === 'en' && part.split(/^### English$/m)[1]) || part.split(/^### /m)[0]).split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2).trim()),
+  })).filter((x) => x.version && compare(x.version, current) > 0 && compare(x.version, latest) <= 0);
+}
+
+const supported = async () => fs.existsSync(path.join(ROOT, '.git')) && works('rev-parse', '--verify', '-q', 'HEAD');
+
+/** 有自己改過的內容時不更新，免得蓋掉。 */
+async function obstacle(release) {
+  if (await git('symbolic-ref', '--short', '-q', 'HEAD').catch(() => '') !== 'main') return L`知萃的資料夾目前不在 main 分支，請先切換回去。`;
+  if (await git('status', '--porcelain', '--untracked-files=no')) return L`這台電腦上的知萃有還沒發佈的修改。為了不蓋掉它們，先不更新。`;
+  if (!await works('merge-base', '--is-ancestor', 'HEAD', REMOTE)) return L`這台電腦上的知萃有 GitHub 上沒有的版本，無法直接更新。`;
+  const need = Number(/\d+/.exec(release.engines?.node ?? '')?.[0] ?? 0);
+  if (need > Number(process.versions.node.split('.')[0])) return L`新版需要 Node.js ${need} 以上，請先更新 Node.js。`;
+  return null;
+}
+
+let checking = null; let installing = false;
+function fetchLatest() {
+  checking ??= git('fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/main:${REMOTE}`)
+    .then(() => setSetting('update_checked', String(Date.now())), () => { throw new Error(L`連不上 GitHub，請檢查網路後再試一次。`); })
+    .finally(() => { checking = null; });
+  return checking;
+}
+
+/** 目前狀態。force 是手動檢查；否則距離上次檢查滿一週才連線。 */
+export async function status({ force = false } = {}) {
+  const auto = setting('update_auto', 'on') === 'on';
+  if (!await supported()) return { supported: false, current: VERSION, auto };
+  let error = null;
+  if (force || (auto && Date.now() - Number(setting('update_checked', 0)) >= WEEK)) {
+    try { await fetchLatest(); } catch (err) { if (force) throw err; error = err.message; }
+  }
+  const checked = Number(setting('update_checked', 0)) || null;
+  const base = { supported: true, current: VERSION, auto, checked, error, available: false };
+  let release;
+  try { release = JSON.parse(await git('show', `${REMOTE}:package.json`)); } catch { return base; }
+  if (!/^\d+\.\d+\.\d+$/.test(release.version) || compare(release.version, VERSION) <= 0) return base;
+  const log = await git('show', `${REMOTE}:CHANGELOG.md`).catch(() => '');
+  return { ...base, available: true, latest: release.version, changes: changes(log, VERSION, release.version, lang()), blocked: await obstacle(release) };
+}
+export const setAuto = (on) => setSetting('update_auto', on ? 'on' : 'off');
+
+/** 用資料庫的複本試開新版。真正的影片庫和 API key 都不會被碰到。 */
+async function trial(copy, version) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'synaplex-trial-'));
+  const port = 20000 + Math.floor(Math.random() * 30000);
+  const env = { ...process.env, SYNAPLEX_DATA: dir, SYNAPLEX_PORT: String(port), SYNAPLEX_KEYCHAIN_SERVICE: 'Synaplex update trial', XDG_CONFIG_HOME: dir };
+  delete env.SYNAPLEX_SUPERVISED;
+  fs.copyFileSync(copy, path.join(dir, 'synaplex.db'));
+  const p = spawn(process.execPath, [path.join(ROOT, 'server/index.mjs')], { env, stdio: 'ignore', windowsHide: true });
+  let ended = false; const done = new Promise((r) => { p.once('exit', () => { ended = true; r(); }); p.once('error', () => { ended = true; r(); }); });
+  try {
+    for (let i = 0; i < 75 && !ended; i += 1) {
+      const res = await fetch(`http://${HOST}:${port}/api/videos`, { signal: AbortSignal.timeout(2000) }).catch(() => null);
+      if (res?.ok) {
+        const state = await (await fetch(`http://${HOST}:${port}/api/state`, { signal: AbortSignal.timeout(5000) })).json();
+        return state.version === version;
+      }
+      await new Promise((r) => { setTimeout(r, 200); });
+    }
+    return false;
+  } catch { return false; } finally {
+    if (!ended) p.kill('SIGKILL');
+    await done;
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+  }
+}
+
+/** Mac App 是另外編譯的，它的程式有變動時要重做一份。回傳 null（不必）、'rebuilt' 或 'failed'。 */
+async function rebuildApp(before) {
+  if (process.platform !== 'darwin' || await works('diff', '--quiet', before, 'HEAD', '--', 'app')) return null;
+  const bundle = process.env.SYNAPLEX_APP || '/Applications/知萃.app';
+  const project = await exec('/usr/bin/plutil', ['-extract', 'SynaplexProject', 'raw', path.join(bundle, 'Contents/Info.plist')]).then((r) => r.stdout.trim(), () => null);
+  if (project !== ROOT) return null; // 沒有安裝 App，或 App 屬於另一份知萃
+  return exec(path.join(ROOT, 'app/build.sh'), [ROOT, path.dirname(bundle)], { timeout: 300000 }).then(() => 'rebuilt', (err) => { console.error(L`App 沒有更新：${err.message}`); return 'failed'; });
+}
+
+/** 下載並換成新版；新版開不起來就退回原本的版本。完成後由呼叫的人重新啟動。 */
+export async function install() {
+  if (installing) throw new Error(L`正在更新，請稍候。`);
+  installing = true;
+  try {
+    const now = await status({ force: true });
+    if (!now.available) throw new Error(L`已經是最新版本。`);
+    if (now.blocked) throw new Error(now.blocked);
+    const backup = path.join(DATA, 'synaplex.before-update.db');
+    snapshot(backup);
+    const before = await git('rev-parse', 'HEAD');
+    try { await git('merge', '--ff-only', '--quiet', REMOTE); } catch { throw new Error(L`無法換上新版的檔案，知萃維持原本的版本。資料夾裡可能有同名的檔案。`); }
+    if (!await trial(backup, now.latest)) {
+      await git('reset', '--keep', '--quiet', before);
+      throw new Error(L`新版 ${now.latest} 在這台電腦上無法啟動，已退回 ${VERSION}。影片庫沒有受到影響。`);
+    }
+    return { version: now.latest, app: await rebuildApp(before) };
+  } finally { installing = false; }
+}

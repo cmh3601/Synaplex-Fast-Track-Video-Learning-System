@@ -1,6 +1,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
 import { HOST, MODELS, PORT, PUBLIC, ROOT } from './config.mjs';
@@ -13,6 +14,8 @@ import { canUndo, cuesOf, editCue, importSubtitles, mergeUp, removeCue, replaceT
 import { searchAll } from './search.mjs';
 import { classify, youtubeInfo, youtubePoster } from './links.mjs';
 import { buckets, splitAtQuiet } from './media.mjs';
+import { VERSION, install, setAuto, status } from './update.mjs';
+import { L, LANGUAGES, lang, page, say, settle } from './i18n.mjs';
 
 class HttpError extends Error { constructor(status, message, code) { super(message); this.status = status; this.code = code; } }
 const bad = (msg) => { throw new HttpError(400, msg); };
@@ -33,25 +36,25 @@ const json = (res, data, status = 200) => {
 };
 async function rawBody(req, limit) {
   const chunks = []; let size = 0;
-  for await (const c of req) { size += c.length; if (size > limit) throw new HttpError(413, '內容太長'); chunks.push(c); }
+  for await (const c of req) { size += c.length; if (size > limit) throw new HttpError(413, L`內容太長`); chunks.push(c); }
   return Buffer.concat(chunks);
 }
 async function body(req, limit = 256 * 1024) {
   const raw = await rawBody(req, limit);
-  try { return JSON.parse(raw.toString('utf8') || '{}'); } catch { return bad('內容格式不正確'); }
+  try { return JSON.parse(raw.toString('utf8') || '{}'); } catch { return bad(L`內容格式不正確`); }
 }
-const need = (id) => video(id) ?? (() => { throw new HttpError(404, '找不到這支影片'); })();
+const need = (id) => video(id) ?? (() => { throw new HttpError(404, L`找不到這支影片`); })();
 const cleanText = (v, max, label) => {
   const s = String(v ?? '').normalize('NFC').trim();
-  if (!s) bad(`${label}不能是空白`);
-  if (s.length > max) bad(`${label}不能超過 ${max} 個字`);
+  if (!s) bad(L`${label}不能是空白`);
+  if (s.length > max) bad(L`${label}不能超過 ${max} 個字`);
   return s;
 };
-const time = (v, max) => { const n = Number(v); return Number.isFinite(n) ? Math.min(Math.max(0, n), max || 0) : bad('時間不正確'); };
+const time = (v, max) => { const n = Number(v); return Number.isFinite(n) ? Math.min(Math.max(0, n), max || 0) : bad(L`時間不正確`); };
 
 function sendFile(req, res, file, type, extra = {}) {
   let stat;
-  try { stat = fs.statSync(file); } catch { throw new HttpError(404, '找不到檔案'); }
+  try { stat = fs.statSync(file); } catch { throw new HttpError(404, L`找不到檔案`); }
   const headers = { 'content-type': type, 'accept-ranges': 'bytes', ...extra };
   const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
   let start = 0; let end = stat.size - 1; let status = 200;
@@ -93,7 +96,7 @@ const full = (v) => ({
   messages: all('SELECT id, role, text, t FROM messages WHERE video_id = ? ORDER BY id', v.id),
 });
 
-const search = (raw) => searchAll(cleanText(raw, 100, '搜尋文字'))
+const search = (raw) => searchAll(cleanText(raw, 100, L`搜尋文字`))
   .map(({ video: v, hits }) => ({ ...base(v), total: hits.length, hits: hits.slice(0, 12) }));
 
 /* ---------- 路由 ---------- */
@@ -105,12 +108,34 @@ const on = (method, pattern, fn) => routes.push({ method, re: new RegExp(`^${pat
 const stable = '/opt/homebrew/bin/node';
 const MCP = { node: process.execPath.startsWith('/opt/homebrew/Cellar/') && fs.existsSync(stable) ? stable : process.execPath, script: path.join(ROOT, 'server/mcp.mjs') };
 
-on('GET', '/api/state', async (req, res) => json(res, { key: await keyStatus(), model: model(), models: MODELS, mcp: MCP }));
+/** 每次啟動都不同，網頁靠它知道程式已經重新啟動。 */
+const RUN = randomBytes(8).toString('hex');
+on('GET', '/api/state', async (req, res) => json(res, { key: await keyStatus(), model: model(), models: MODELS.map((m) => ({ ...m, note: say(m.note) })), mcp: MCP, lang: lang(), version: VERSION, run: RUN }));
+
+on('POST', '/api/lang', async (req, res) => {
+  const { lang: to } = await body(req);
+  if (!LANGUAGES.includes(to)) bad(L`內容格式不正確`);
+  setSetting('lang', to);
+  json(res, { lang: to });
+});
+
+let receiving = 0; // 正在傳入的檔案數，更新時不能中斷
+on('GET', '/api/update', async (req, res) => json(res, await status()));
+on('POST', '/api/update/check', async (req, res) => json(res, await status({ force: true })));
+on('POST', '/api/update/auto', async (req, res) => { setAuto(Boolean((await body(req)).on)); json(res, await status()); });
+on('POST', '/api/update/install', async (req, res) => {
+  const idle = () => { if (receiving || all("SELECT id FROM videos WHERE status IN ('queued', 'running')").length) throw new HttpError(409, L`還有影片正在傳入或處理，請等完成後再更新。`); };
+  idle();
+  const result = await install().catch((err) => { throw new HttpError(409, err.message); });
+  while (receiving) await new Promise((r) => { setTimeout(r, 200); });
+  json(res, result);
+  setTimeout(restart, 200); // 先讓回應送出去
+});
 
 on('POST', '/api/key', async (req, res) => {
   const key = String((await body(req, 4096)).key ?? '').trim();
-  if (!key) bad('請貼上 API key');
-  if (!KEY_PATTERN.test(key)) bad('這不像 Gemini 的 API key，請檢查是否貼完整、有沒有多餘的文字');
+  if (!key) bad(L`請貼上 API key`);
+  if (!KEY_PATTERN.test(key)) bad(L`這不像 Gemini 的 API key，請檢查是否貼完整、有沒有多餘的文字`);
   await checkKey(key);
   await saveKey(key);
   emptyRemoteTrash();
@@ -119,7 +144,7 @@ on('POST', '/api/key', async (req, res) => {
 on('DELETE', '/api/key', async (req, res) => { await deleteKey(); json(res, await keyStatus()); });
 on('POST', '/api/model', async (req, res) => {
   const { model: id } = await body(req);
-  if (!MODELS.some((m) => m.id === id)) bad('沒有這個模型');
+  if (!MODELS.some((m) => m.id === id)) bad(L`沒有這個模型`);
   setSetting('model', id);
   json(res, { model: id });
 });
@@ -153,36 +178,37 @@ on('POST', '/api/links', async (req, res) => {
     id, title, title, Date.now(), JSON.stringify(link), JSON.stringify(options));
   if (link.type === 'youtube') {
     const duration = Number(b.duration);
-    if (!(duration > 0 && duration < 12 * 3600)) bad('讀不到這支影片的長度。直播中的影片要等結束後才能使用');
+    if (!(duration > 0 && duration < 12 * 3600)) bad(L`讀不到這支影片的長度。直播中的影片要等結束後才能使用`);
     const info = await lookUp(link.id);
     const poster = await youtubePoster(link.id);
     if (poster) fs.writeFileSync(mediaPath(`${id}.poster.jpg`), poster);
     insert(info.title);
     patchVideo(id, { kind: 'youtube', play: `youtube-${link.id}`, duration, has_audio: 1, segments: splitAtQuiet([], duration), link: { ...link, author: info.author } });
-  } else insert(link.type === 'drive' ? '雲端硬碟影片' : new URL(link.url).hostname);
+  } else insert(link.type === 'drive' ? L`雲端硬碟影片` : new URL(link.url).hostname);
   enqueue(id);
   json(res, card(video(id)), 201);
 });
 
 on('POST', '/api/videos', async (req, res) => {
   let filename; let options;
-  try { options = readOptions(JSON.parse(decodeURIComponent(req.headers['x-options'] ?? '%7B%7D'))); } catch { bad('選項格式不正確'); }
-  try { filename = decodeURIComponent(req.headers['x-filename'] ?? ''); } catch { bad('檔名不正確'); }
+  try { options = readOptions(JSON.parse(decodeURIComponent(req.headers['x-options'] ?? '%7B%7D'))); } catch { bad(L`選項格式不正確`); }
+  try { filename = decodeURIComponent(req.headers['x-filename'] ?? ''); } catch { bad(L`檔名不正確`); }
   filename = path.basename(filename).normalize('NFC').slice(0, 200);
-  if (!filename) bad('缺少檔名');
+  if (!filename) bad(L`缺少檔名`);
   const id = randomBytes(8).toString('hex');
   const ext = /^\.[a-z0-9]{1,5}$/i.test(path.extname(filename)) ? path.extname(filename).toLowerCase() : '.bin';
   const source = `${id}.src${ext}`;
   const file = mediaPath(source); const tmp = mediaPath(`${id}.upload`); // 傳完才改成正式檔名
+  receiving += 1;
   try {
     await pipeline(req, fs.createWriteStream(tmp, { mode: 0o600 }));
     const size = fs.statSync(tmp).size;
     const expected = Number(req.headers['content-length']);
-    if (!size || (expected && expected !== size)) bad('檔案沒有完整傳入，請再試一次');
+    if (!size || (expected && expected !== size)) bad(L`檔案沒有完整傳入，請再試一次`);
     fs.renameSync(tmp, file);
     run('INSERT INTO videos (id, title, filename, source, size, created_at, status, options) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       id, path.basename(filename, path.extname(filename)) || filename, filename, source, size, Date.now(), 'queued', JSON.stringify(options));
-  } catch (err) { fs.rmSync(tmp, { force: true }); fs.rmSync(file, { force: true }); throw err; }
+  } catch (err) { fs.rmSync(tmp, { force: true }); fs.rmSync(file, { force: true }); throw err; } finally { receiving -= 1; }
   enqueue(id);
   json(res, card(video(id)), 201);
 });
@@ -191,10 +217,10 @@ on('GET', '/api/videos/:id', (req, res, [id]) => json(res, full(need(id))));
 on('PATCH', '/api/videos/:id', async (req, res, [id]) => {
   need(id);
   const b = await body(req);
-  if (b.title !== undefined) patchVideo(id, { title: cleanText(b.title, 200, '標題') });
+  if (b.title !== undefined) patchVideo(id, { title: cleanText(b.title, 200, L`標題`) });
   if (b.tags !== undefined) {
-    if (!Array.isArray(b.tags) || b.tags.length > 20) bad('標籤最多 20 個');
-    const tags = [...new Set(b.tags.map((t) => cleanText(t, 24, '標籤')))];
+    if (!Array.isArray(b.tags) || b.tags.length > 20) bad(L`標籤最多 20 個`);
+    const tags = [...new Set(b.tags.map((t) => cleanText(t, 24, L`標籤`)))];
     tx(() => { run('DELETE FROM tags WHERE video_id = ?', id); for (const t of tags) run('INSERT INTO tags (video_id, tag) VALUES (?, ?)', id, t); });
   }
   json(res, base(video(id)));
@@ -204,7 +230,7 @@ on('DELETE', '/api/videos/:id', async (req, res, [id]) => { need(id); await remo
 on('POST', '/api/videos/:id/analyze', async (req, res, [id]) => {
   const v = need(id);
   const { transcript, resume } = await body(req);
-  if (isBusy(id)) bad('這支影片正在處理中');
+  if (isBusy(id)) bad(L`這支影片正在處理中`);
   if (transcript) run('DELETE FROM parts WHERE video_id = ?', id); // 只清掉分段暫存，原本的逐字稿要等新的完成才換
   enqueue(id, resume ? undefined : { transcribe: transcript ? 'again' : 'missing', translate: transcript ? v.options.translate : 'none', missing: true, analyze: true });
   json(res, base(video(id)));
@@ -213,9 +239,9 @@ on('POST', '/api/videos/:id/translate', async (req, res, [id]) => {
   need(id);
   const { to: raw, missing, force } = await body(req);
   const to = readOptions({ translate: raw }).translate;
-  if (to === 'none') bad('請選擇要翻成哪一種語言');
-  if (!force && !worthTranslating(id, to)) throw new HttpError(400, '這支影片本來就是這種語言，不需要翻譯', 'SAME_LANGUAGE');
-  if (isBusy(id)) bad('這支影片正在處理中');
+  if (to === 'none') bad(L`請選擇要翻成哪一種語言`);
+  if (!force && !worthTranslating(id, to)) throw new HttpError(400, L`這支影片本來就是這種語言，不需要翻譯`, 'SAME_LANGUAGE');
+  if (isBusy(id)) bad(L`這支影片正在處理中`);
   run('DELETE FROM tr_parts WHERE video_id = ?', id);
   enqueue(id, { transcribe: false, translate: to, missing: Boolean(missing), force: Boolean(force), analyze: false }); // 只翻譯，不上傳影片也不做導讀
   json(res, base(video(id)));
@@ -223,8 +249,8 @@ on('POST', '/api/videos/:id/translate', async (req, res, [id]) => {
 /** 不想接續上次沒做完的工作時，放棄它並保留現有內容。 */
 on('POST', '/api/videos/:id/dismiss', (req, res, [id]) => {
   const v = need(id);
-  if (isBusy(id)) bad('這支影片正在處理中');
-  if (!v.play) bad('這支影片還沒準備好，不能略過');
+  if (isBusy(id)) bad(L`這支影片正在處理中`);
+  if (!v.play) bad(L`這支影片還沒準備好，不能略過`);
   tx(() => { run('DELETE FROM parts WHERE video_id = ?', id); run('DELETE FROM tr_parts WHERE video_id = ?', id); });
   patchVideo(id, { status: v.analysis ? 'ready' : 'hold', job: null, error: null });
   json(res, base(video(id)));
@@ -233,19 +259,19 @@ on('POST', '/api/videos/:id/dismiss', (req, res, [id]) => {
 const cueRoute = (method, pattern, fn, read = body) => on(method, `/api/videos/:id/${pattern}`, async (req, res, [id, n], url) => {
   const input = method === 'DELETE' ? {} : await read(req);
   const v = need(id);
-  if (isBusy(id)) bad('這支影片正在處理中，完成後才能修改字幕');
+  if (isBusy(id)) bad(L`這支影片正在處理中，完成後才能修改字幕`);
   const rev = url.searchParams.get('rev');
-  if (rev !== null && Number(rev) !== v.cue_rev) throw new HttpError(409, '字幕已經在別的視窗改過，請重新整理頁面再修改');
+  if (rev !== null && Number(rev) !== v.cue_rev) throw new HttpError(409, L`字幕已經在別的視窗改過，請重新整理頁面再修改`);
   let extra;
   try { extra = fn(id, input, Number(n), req); } catch (err) { if (err.status) throw err; bad(err.message); }
   json(res, { cues: cuesOf(id), undo: canUndo(id), rev: video(id).cue_rev, ...extra });
 });
 const oneLine = (s) => String(s).replace(/\s+/g, ' ').trim().slice(0, 1000);
-cueRoute('PATCH', 'cues/:n', (id, b, n) => editCue(id, n, { text: b.text === undefined ? undefined : oneLine(cleanText(b.text, 1000, '字幕')), tr: b.tr === undefined ? undefined : oneLine(b.tr) }));
+cueRoute('PATCH', 'cues/:n', (id, b, n) => editCue(id, n, { text: b.text === undefined ? undefined : oneLine(cleanText(b.text, 1000, L`字幕`)), tr: b.tr === undefined ? undefined : oneLine(b.tr) }));
 cueRoute('DELETE', 'cues/:n', (id, b, n) => removeCue(id, n));
 cueRoute('POST', 'cues/:n/merge', (id, b, n) => mergeUp(id, n));
 cueRoute('POST', 'cues/replace', (id, b) => {
-  if (!String(b.find ?? '')) bad('請輸入要找的字');
+  if (!String(b.find ?? '')) bad(L`請輸入要找的字`);
   return { count: replaceText(id, String(b.find).slice(0, 200), String(b.to ?? '').slice(0, 200)) };
 });
 cueRoute('POST', 'cues/undo', (id) => undo(id));
@@ -255,7 +281,7 @@ on('POST', '/api/videos/:id/cancel', (req, res, [id]) => { need(id); json(res, {
 
 on('GET', '/api/videos/:id/media', (req, res, [id]) => {
   const v = need(id);
-  if (!v.play) throw new HttpError(409, '影片還在準備');
+  if (!v.play) throw new HttpError(409, L`影片還在準備`);
   return sendFile(req, res, mediaPath(v.play), v.mime);
 });
 on('GET', '/api/videos/:id/poster', (req, res, [id]) => sendFile(req, res, mediaPath(`${id}.poster.jpg`), 'image/jpeg'));
@@ -263,19 +289,19 @@ on('GET', '/api/videos/:id/chapter/:n', (req, res, [id, n]) => sendFile(req, res
 
 on('POST', '/api/videos/:id/notes', async (req, res, [id]) => {
   const v = need(id); const b = await body(req);
-  run('INSERT INTO notes (video_id, t, text, created_at) VALUES (?, ?, ?, ?)', id, time(b.t, v.duration), cleanText(b.text, 4000, '筆記'), Date.now());
+  run('INSERT INTO notes (video_id, t, text, created_at) VALUES (?, ?, ?, ?)', id, time(b.t, v.duration), cleanText(b.text, 4000, L`筆記`), Date.now());
   json(res, notesOf(id), 201);
 });
 on('PATCH', '/api/videos/:id/notes/:n', async (req, res, [id, n]) => {
-  run('UPDATE notes SET text = ? WHERE id = ? AND video_id = ?', cleanText((await body(req)).text, 4000, '筆記'), Number(n), id);
+  run('UPDATE notes SET text = ? WHERE id = ? AND video_id = ?', cleanText((await body(req)).text, 4000, L`筆記`), Number(n), id);
   json(res, notesOf(id));
 });
 on('DELETE', '/api/videos/:id/notes/:n', (req, res, [id, n]) => { run('DELETE FROM notes WHERE id = ? AND video_id = ?', Number(n), id); json(res, notesOf(id)); });
 
 on('POST', '/api/videos/:id/ask', async (req, res, [id]) => {
   const v = need(id); const b = await body(req);
-  if (!v.play) throw new HttpError(409, '影片還在準備');
-  const question = cleanText(b.question, 2000, '問題');
+  if (!v.play) throw new HttpError(409, L`影片還在準備`);
+  const question = cleanText(b.question, 2000, L`問題`);
   const t = time(b.t ?? 0, v.duration);
   const abort = new AbortController();
   res.on('close', () => { if (!res.writableFinished) abort.abort(); });
@@ -304,18 +330,20 @@ const hosts = new Set([`${HOST}:${PORT}`, `localhost:${PORT}`]);
 
 /** 只接受自己頁面發出的請求：擋掉其他網站的跨站請求與 DNS rebinding。 */
 function guard(req) {
-  if (!hosts.has(req.headers.host)) throw new HttpError(403, '不接受這個主機名稱');
+  if (!hosts.has(req.headers.host)) throw new HttpError(403, L`不接受這個主機名稱`);
   const { origin } = req.headers;
-  if (origin && !hosts.has(origin.replace(/^http:\/\//, ''))) throw new HttpError(403, '不接受其他網站的請求');
-  if (!['GET', 'HEAD'].includes(req.method) && req.headers['x-synaplex'] !== '1') throw new HttpError(403, '缺少必要的標頭');
+  if (origin && !hosts.has(origin.replace(/^http:\/\//, ''))) throw new HttpError(403, L`不接受其他網站的請求`);
+  if (!['GET', 'HEAD'].includes(req.method) && req.headers['x-synaplex'] !== '1') throw new HttpError(403, L`缺少必要的標頭`);
 }
 
 function serveStatic(req, res, pathname) {
   const file = path.join(PUBLIC, path.normalize(pathname));
   const type = TYPES[path.extname(file)];
   if (type && file.startsWith(PUBLIC + path.sep) && fs.existsSync(file)) return sendFile(req, res, file, type);
-  if (path.extname(pathname)) throw new HttpError(404, '找不到檔案');
-  return sendFile(req, res, path.join(PUBLIC, 'index.html'), TYPES['.html']); // 前端路由
+  if (path.extname(pathname)) throw new HttpError(404, L`找不到檔案`);
+  settle(req.headers['accept-language']); // 前端路由：每一頁都是同一份網頁，依語言換掉裡面的文字
+  res.writeHead(200, { 'content-type': TYPES['.html'] });
+  res.end(req.method === 'HEAD' ? undefined : page(fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8')));
 }
 
 const server = http.createServer(async (req, res) => {
@@ -328,31 +356,51 @@ const server = http.createServer(async (req, res) => {
       const m = r.method === method && r.re.exec(url.pathname);
       if (m) return await r.fn(req, res, m.slice(1), url);
     }
-    if (url.pathname.startsWith('/api/') || method !== 'GET') throw new HttpError(404, '沒有這個功能');
+    if (url.pathname.startsWith('/api/') || method !== 'GET') throw new HttpError(404, L`沒有這個功能`);
     return await serveStatic(req, res, decodeURIComponent(url.pathname));
   } catch (err) {
     if (res.headersSent || res.destroyed) return res.destroy();
     const status = err.status ?? (err.name === 'GeminiError' || err.code ? 502 : 500);
     if (!err.status) console.error(`${req.method} ${req.url.split('?')[0]}: ${err.message}`);
-    return json(res, { error: err.message || '發生未預期的錯誤', code: err.code }, status);
+    return json(res, { error: err.message || L`發生未預期的錯誤`, code: err.code }, status);
   }
 });
 server.requestTimeout = 0; // 大型影片傳入可能超過預設的 5 分鐘
 server.on('error', (err) => {
-  console.error(err.code === 'EADDRINUSE' ? `連接埠 ${PORT} 已被占用，知萃可能已經在執行：http://localhost:${PORT}` : err.message);
+  console.error(err.code === 'EADDRINUSE' ? L`連接埠 ${PORT} 已被占用，知萃可能已經在執行：http://localhost:${PORT}` : err.message);
   process.exit(1);
 });
-let leaving = false;
+let leaving = false; let successor = null;
+async function windDown() {
+  leaving = true;
+  server.close(); server.closeAllConnections();
+  try { await shutdown(); close(); } catch (err) { console.error(err.message); }
+}
 for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP']) {
   process.on(sig, async () => {
+    if (successor) { successor.kill(sig); return; } // 更新後由新版收尾，這個程序跟著它結束
     if (leaving) return;
-    leaving = true;
     setTimeout(() => process.exit(0), 4000).unref(); // 收尾卡住時也一定會結束
-    server.close(); server.closeAllConnections();
-    try { await shutdown(); close(); } catch (err) { console.error(err.message); }
+    await windDown();
     process.exit(0);
   });
 }
-if (!claim()) { console.error('這份影片庫正由另一個知萃使用，請先關閉它'); process.exit(1); }
+/**
+ * 更新後換成新版執行。最初的程序留下來當看守，啟動它的 App 或終端機才不會以為知萃結束了；
+ * 之後再更新時，新版用代碼 75 結束，請看守再換一次。
+ */
+const AGAIN = 75;
+async function restart() {
+  if (leaving) return;
+  await windDown();
+  if (process.env.SYNAPLEX_SUPERVISED === '1') process.exit(AGAIN);
+  const launch = () => {
+    successor = spawn(process.execPath, [path.join(ROOT, 'server/index.mjs')], { stdio: 'inherit', env: { ...process.env, SYNAPLEX_SUPERVISED: '1' } });
+    successor.on('error', (err) => { console.error(err.message); process.exit(1); });
+    successor.on('exit', (code) => { if (code === AGAIN) launch(); else process.exit(code ?? 0); });
+  };
+  launch();
+}
+if (!claim()) { console.error(L`這份影片庫正由另一個知萃使用，請先關閉它`); process.exit(1); }
 // 先占到連接埠才清理：已經有一份在執行時，不能動它正在用的檔案
-server.listen(PORT, HOST, () => { recover(); console.log(`知萃 Synaplex 已啟動：http://localhost:${PORT}`); });
+server.listen(PORT, HOST, () => { recover(); console.log(L`知萃 Synaplex 已啟動：http://localhost:${PORT}`); });

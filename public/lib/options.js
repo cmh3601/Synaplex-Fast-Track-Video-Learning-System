@@ -1,7 +1,8 @@
 import { h } from './dom.js';
+import { L } from './i18n.js';
 
-export const SPOKEN = [['auto', '自動判斷'], ['zh', '中文'], ['en', '英文'], ['ja', '日文'], ['ko', '韓文']];
-export const TARGET = [['none', '不翻譯'], ['zh', '繁體中文'], ['en', '英文'], ['ja', '日文'], ['ko', '韓文']];
+export const SPOKEN = [['auto', L`自動判斷`], ['zh', L`中文`], ['en', L`英文`], ['ja', L`日文`], ['ko', L`韓文`]];
+export const TARGET = [['none', L`不翻譯`], ['zh', L`繁體中文`], ['en', L`英文`], ['ja', L`日文`], ['ko', L`韓文`]];
 export const select = (id, list, value, onchange) => h('select', { id, onchange: (e) => onchange(e.target.value) }, list.map(([k, label]) => h('option', { value: k, selected: k === value }, label)));
 
 const KEY = 'synaplex.add';

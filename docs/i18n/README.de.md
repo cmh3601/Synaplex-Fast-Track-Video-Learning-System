@@ -16,7 +16,7 @@
 
 Lange Vorträge lassen sich schwer überfliegen und noch schwerer durchsuchen. Synaplex ist ein persönlicher Lernarbeitsplatz, der sie in Text verwandelt, den man lesen, durchsuchen und befragen kann. Jeder Satz ist mit seiner Stelle im Video verknüpft. Es läuft auf dem eigenen Rechner, nutzt den eigenen Gemini-API-Schlüssel und kommt ohne Konten und Fremdpakete aus.
 
-> **Vorabversion.** Entwickelt und getestet unter macOS. Oberfläche und erzeugte Übersichten sind auf traditionellem Chinesisch. Transkripte behalten die Originalsprache, Untertitel lassen sich in traditionelles Chinesisch, Englisch, Japanisch oder Koreanisch übersetzen.
+> **Vorabversion.** Entwickelt und getestet unter macOS. Oberfläche, Übersichten und Antworten gibt es auf **Englisch und traditionellem Chinesisch**; umschalten lässt sich jederzeit in der oberen Leiste, in den Einstellungen oder im Menü der Mac-App. Transkripte behalten die Originalsprache, Untertitel lassen sich in traditionelles Chinesisch, Englisch, Japanisch oder Koreanisch übersetzen.
 
 ## Funktionen
 
@@ -32,7 +32,7 @@ Lange Vorträge lassen sich schwer überfliegen und noch schwerer durchsuchen. S
 
 ## Bildschirmfotos
 
-Die gezeigten Videos wurden für dieses Projekt erstellt.
+Die gezeigten Videos wurden für dieses Projekt erstellt. Die Bilder zeigen die Oberfläche auf traditionellem Chinesisch.
 
 | Bibliothek | Leseansicht |
 |---|---|
@@ -80,8 +80,8 @@ Dieses Fenster während der Nutzung geöffnet lassen; wird es geschlossen, endet
 ### Erster Start
 
 1. http://localhost:4711 öffnen.
-2. Unter **設定 (Einstellungen)** einen [Gemini-API-Schlüssel](https://aistudio.google.com/apikey) einfügen. Er wird bei Google geprüft und dann im macOS-Schlüsselbund gespeichert. Auf anderen Systemen wird er unverschlüsselt in einer Datei im Benutzerordner (`.config/synaplex`) gespeichert.
-3. **放入影片 (Video hinzufügen)** wählen, dann einen Link einfügen oder eine Datei ablegen.
+2. Unter **Settings (Einstellungen)** einen [Gemini-API-Schlüssel](https://aistudio.google.com/apikey) einfügen. Er wird bei Google geprüft und dann im macOS-Schlüsselbund gespeichert. Auf anderen Systemen wird er unverschlüsselt in einer Datei im Benutzerordner (`.config/synaplex`) gespeichert.
+3. **Add video (Video hinzufügen)** wählen, dann einen Link einfügen oder eine Datei ablegen.
 
 Ohne Schlüssel lassen sich Videos abspielen, Notizen schreiben und Untertitel laden.
 
@@ -91,6 +91,16 @@ Mit installierten Xcode Command Line Tools (`xcode-select --install`) erstellt d
 
 ```bash
 app/build.sh
+```
+
+## Aktualisieren
+
+Synaplex sucht einmal pro Woche nach einer neuen Version. Unter **Settings → Updates (Einstellungen → Updates)** lässt sich das jederzeit von Hand anstoßen. Installiert wird erst nach einem Klick. Dabei wird die Datenbank gesichert, die neue Version an einer Kopie ausprobiert und bei einem Fehlstart die alte wiederhergestellt. Die Bibliothek bleibt erhalten. Eigene Änderungen am Code werden nicht überschrieben.
+
+Versionen vor 1.2.0 haben diese Funktion noch nicht. Einmal im Synaplex-Ordner ausführen und danach neu starten:
+
+```bash
+git pull
 ```
 
 ## KI-Assistenten verbinden
@@ -117,6 +127,7 @@ Synaplex enthält einen MCP-Server mit reinem Lesezugriff. Claude Code, Codex un
 - Die Bibliothek liegt im Ordner `data/` auf dem eigenen Rechner. Eine Sicherung dieses Ordners enthält alles außer dem API-Schlüssel.
 - Bei der Analyse erhält Google den Ton und eine komprimierte Kopie des Videos, bei YouTube nur den Link. Übersetzungen und Fragen senden Titel und Transkript, Fragen zusätzlich das letzte Gespräch. Notizen und Schlagwörter gehen nie an Google.
 - Bei einem kostenlosen Gemini-Schlüssel kann Google die gesendeten Inhalte zur Verbesserung seiner Produkte nutzen. Siehe [Nutzungsbedingungen der Gemini API](https://ai.google.dev/gemini-api/terms).
+- Die wöchentliche Suche nach Updates kontaktiert nur GitHub und sendet nichts aus der Bibliothek. Sie lässt sich in den Einstellungen abschalten.
 - Die Nutzung wird über den eigenen Schlüssel abgerechnet. In einem Test brauchte eine 50-minütige Vorlesung mit Gemini Helium etwa 90 Sekunden und 350.000 Tokens.
 - **Synaplex nicht auf einem öffentlichen Server betreiben.** Es gibt keine Anmeldung, und nur Verbindungen vom eigenen Rechner werden angenommen.
 

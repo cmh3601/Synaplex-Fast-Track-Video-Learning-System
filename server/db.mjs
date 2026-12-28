@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import fs from 'node:fs';
 import path from 'node:path';
 import { DATA } from './config.mjs';
 
@@ -64,7 +65,10 @@ export function claim() {
 }
 
 /** 收好暫存紀錄再關閉，資料夾裡就只剩一個完整的資料庫檔。 */
-export function close() { if (!READONLY) db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); db.close(); }
+export function close() { if (!READONLY) db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); db.close(); lock?.close(); }
+
+/** 存一份完整的資料庫複本，蓋掉上一份。 */
+export function snapshot(file) { fs.rmSync(file, { force: true }); db.prepare('VACUUM INTO ?').run(file); fs.chmodSync(file, 0o600); }
 
 const cache = new Map();
 const q = (sql) => cache.get(sql) ?? (cache.set(sql, db.prepare(sql)), cache.get(sql));

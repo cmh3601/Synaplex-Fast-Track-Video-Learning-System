@@ -16,7 +16,7 @@
 
 Les longues conférences sont difficiles à parcourir et plus encore à fouiller. Synaplex est un espace d’étude personnel qui les transforme en texte à lire, à rechercher et à interroger, où chaque phrase renvoie à son moment dans la vidéo. Il fonctionne sur votre ordinateur, avec votre propre clé d’API Gemini, sans compte ni paquet tiers.
 
-> **Version préliminaire.** Développée et testée sur macOS. L’interface et les guides générés sont en chinois traditionnel. Les transcriptions gardent la langue d’origine et les sous-titres peuvent être traduits en chinois traditionnel, anglais, japonais ou coréen.
+> **Version préliminaire.** Développée et testée sur macOS. L’interface, les guides et les réponses existent en **anglais et en chinois traditionnel** ; vous pouvez changer de langue à tout moment dans la barre du haut, les réglages ou le menu de l’application Mac. Les transcriptions gardent la langue d’origine et les sous-titres peuvent être traduits en chinois traditionnel, anglais, japonais ou coréen.
 
 ## Ce que vous pouvez faire
 
@@ -32,7 +32,7 @@ Les longues conférences sont difficiles à parcourir et plus encore à fouiller
 
 ## Captures d’écran
 
-Les vidéos présentées ont été créées pour ce projet.
+Les vidéos présentées ont été créées pour ce projet. Les captures montrent l’interface en chinois traditionnel.
 
 | Bibliothèque | Vue de lecture |
 |---|---|
@@ -80,8 +80,8 @@ Gardez cette fenêtre ouverte pendant l’utilisation ; la fermer arrête Synapl
 ### Première utilisation
 
 1. Ouvrez http://localhost:4711.
-2. Allez dans **設定 (Réglages)** et collez une [clé d’API Gemini](https://aistudio.google.com/apikey). Elle est vérifiée auprès de Google, puis enregistrée dans le trousseau macOS. Sur les autres systèmes, elle est enregistrée sans chiffrement dans un fichier de votre dossier utilisateur (`.config/synaplex`).
-3. Choisissez **放入影片 (Ajouter une vidéo)**, puis collez un lien ou déposez un fichier.
+2. Allez dans **Settings (Réglages)** et collez une [clé d’API Gemini](https://aistudio.google.com/apikey). Elle est vérifiée auprès de Google, puis enregistrée dans le trousseau macOS. Sur les autres systèmes, elle est enregistrée sans chiffrement dans un fichier de votre dossier utilisateur (`.config/synaplex`).
+3. Choisissez **Add video (Ajouter une vidéo)**, puis collez un lien ou déposez un fichier.
 
 Sans clé, vous pouvez lire des vidéos, prendre des notes et charger des sous-titres.
 
@@ -91,6 +91,16 @@ Une fois les Xcode Command Line Tools installés (`xcode-select --install`), cet
 
 ```bash
 app/build.sh
+```
+
+## Mettre à jour
+
+Synaplex cherche une nouvelle version une fois par semaine, et vous pouvez vérifier à tout moment dans **Settings → Updates (Réglages → Mises à jour)**. Rien n’est installé tant que vous n’appuyez pas sur le bouton. Il sauvegarde la base de données, essaie la nouvelle version sur une copie et revient à l’ancienne si elle ne démarre pas. Votre bibliothèque est conservée. Si vous avez modifié le code, vos changements ne sont pas écrasés.
+
+Les versions antérieures à la 1.2.0 n’ont pas cette fonction. Exécutez ceci une fois dans le dossier de Synaplex, puis redémarrez-le :
+
+```bash
+git pull
 ```
 
 ## Connecter un assistant IA
@@ -117,6 +127,7 @@ Synaplex comprend un serveur MCP en lecture seule. Claude Code, Codex et Gemini 
 - Votre bibliothèque reste dans le dossier `data/` de votre ordinateur. Le sauvegarder suffit pour tout conserver, sauf la clé d’API.
 - Lors d’une analyse, Google reçoit le son et une copie compressée de la vidéo ; pour YouTube, seulement le lien. Les traductions et les questions envoient le titre et la transcription, et les questions incluent aussi la conversation récente. Les notes et étiquettes ne sont jamais envoyées à Google.
 - Avec une clé Gemini gratuite, Google peut utiliser vos envois pour améliorer ses produits. Voir les [conditions de l’API Gemini](https://ai.google.dev/gemini-api/terms).
+- La vérification hebdomadaire ne contacte que GitHub et n’envoie rien de votre bibliothèque. Vous pouvez la désactiver dans les réglages.
 - L’utilisation est facturée à votre propre clé. Lors d’un test, un cours de 50 minutes a demandé environ 90 secondes et 350 000 jetons avec Gemini Helium.
 - **N’installez pas Synaplex sur un serveur public.** Il n’a pas de connexion par compte et n’accepte que votre propre ordinateur.
 

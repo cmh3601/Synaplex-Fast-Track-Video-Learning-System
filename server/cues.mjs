@@ -1,6 +1,7 @@
 import { all, get, patchVideo, run, tx, video } from './db.mjs';
 import { detect, speechWave } from './pipeline.mjs';
 import { decode, parseSubtitles, splitBilingual } from './subtitles.mjs';
+import { L } from './i18n.mjs';
 
 export const cuesOf = (id) => all('SELECT n, t, e, text, tr FROM cues WHERE video_id = ? ORDER BY n', id);
 export const canUndo = (id) => get('SELECT label FROM cue_undo WHERE video_id = ?', id)?.label ?? null;
@@ -21,19 +22,19 @@ function change(id, label, fn, replaced = false) {
   if (!after) return;
   tx(() => { keepUndo(id, label, before); writeCues(id, after, replaced || after.length !== before.length || before.some((c, i) => c.n !== i)); });
 }
-const at = (rows, n) => { const i = rows.findIndex((c) => c.n === n); if (i < 0) throw new Error('找不到這一句，請重新整理頁面'); return i; };
+const at = (rows, n) => { const i = rows.findIndex((c) => c.n === n); if (i < 0) throw new Error(L`找不到這一句，請重新整理頁面`); return i; };
 const glue = (a, b) => (!a ? b : !b ? a : /[\x21-\x7e]$/.test(a) && /^[\x21-\x7e]/.test(b) ? `${a} ${b}` : a + b);
 
-export const editCue = (id, n, { text, tr }) => change(id, '修改', (rows) => {
+export const editCue = (id, n, { text, tr }) => change(id, L`修改`, (rows) => {
   const c = rows[at(rows, n)];
   if (c.text === (text ?? c.text) && c.tr === (tr ?? c.tr)) return null;
   c.text = text ?? c.text; c.tr = tr ?? c.tr;
   return rows;
 });
-export const removeCue = (id, n) => change(id, '刪除', (rows) => { rows.splice(at(rows, n), 1); return rows; });
-export const mergeUp = (id, n) => change(id, '合併', (rows) => {
+export const removeCue = (id, n) => change(id, L`刪除`, (rows) => { rows.splice(at(rows, n), 1); return rows; });
+export const mergeUp = (id, n) => change(id, L`合併`, (rows) => {
   const i = at(rows, n);
-  if (!i) throw new Error('第一句前面沒有可以合併的句子');
+  if (!i) throw new Error(L`第一句前面沒有可以合併的句子`);
   const [a, b] = [rows[i - 1], rows[i]];
   a.e = Math.max(a.e, b.e); a.text = glue(a.text, b.text); a.tr = a.tr || b.tr ? glue(a.tr, b.tr) : null;
   rows.splice(i, 1);
@@ -43,7 +44,7 @@ export const mergeUp = (id, n) => change(id, '合併', (rows) => {
 /** 一次取代所有相同的字，原文與譯文都算；回傳改了幾處。 */
 export function replaceText(id, find, to) {
   let count = 0;
-  change(id, '取代', (rows) => {
+  change(id, L`取代`, (rows) => {
     for (const c of rows) for (const k of ['text', 'tr']) if (c[k]) { const parts = c[k].split(find); if (parts.length > 1) { count += parts.length - 1; c[k] = parts.join(to).trim(); } }
     return count ? rows.filter((c) => c.text) : null;
   });
@@ -61,8 +62,8 @@ export function importSubtitles(id, buf, as) {
   const v = video(id);
   const parsed = splitBilingual(parseSubtitles(decode(buf)).filter((c) => c.t < v.duration));
   let matched = parsed.length;
-  if (!parsed.length) throw new Error('這個檔案裡沒有可用的字幕。請確認是 SRT 或 VTT，而且時間在影片長度之內');
-  change(id, '載入字幕', (rows) => {
+  if (!parsed.length) throw new Error(L`這個檔案裡沒有可用的字幕。請確認是 SRT 或 VTT，而且時間在影片長度之內`);
+  change(id, L`載入字幕`, (rows) => {
     if (as !== 'tr' || !rows.length) return parsed.map((c) => ({ ...c, e: Math.min(c.e, v.duration) }));
     const tr = rows.map(() => []); matched = 0;
     // 用整份字幕判斷語言；單看一句「OK.」分不出來
@@ -74,7 +75,7 @@ export function importSubtitles(id, buf, as) {
       if (overlap(rows[best]) <= 0) continue; // 時間完全對不上，寧可略過也不硬塞
       tr[best].push(c.tr && same ? c.tr : c.text); matched += 1;
     }
-    if (!matched) throw new Error('這份字幕的時間和影片完全對不上，請確認是不是同一支影片');
+    if (!matched) throw new Error(L`這份字幕的時間和影片完全對不上，請確認是不是同一支影片`);
     rows.forEach((r, i) => { r.tr = tr[i].reduce(glue, '') || null; });
     return rows;
   }, as !== 'tr');

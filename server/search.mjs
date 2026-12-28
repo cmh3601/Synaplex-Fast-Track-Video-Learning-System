@@ -1,4 +1,5 @@
 import { all, video } from './db.mjs';
+import { L } from './i18n.mjs';
 
 /** 空白分開的詞都要出現；用引號包起來的當成一個詞。 */
 export const termsOf = (query) => [...query.matchAll(/"([^"]+)"|(\S+)/g)].map((m) => (m[1] ?? m[2]).toLowerCase()).slice(0, 8);
@@ -11,7 +12,7 @@ export function searchVideo(id, terms) {
   const hits = [];
   for (const n of all('SELECT t, text FROM notes WHERE video_id = ? ORDER BY t', id)) if (every(low(n.text))) hits.push({ type: 'note', t: n.t, text: n.text });
   for (const p of v.analysis?.points ?? []) if (every(low(p.text))) hits.push({ type: 'point', t: p.t, text: p.text });
-  for (const k of v.analysis?.terms ?? []) if (every(low(k.term, k.definition))) hits.push({ type: 'term', t: k.t, text: `${k.term}：${k.definition}` });
+  for (const k of v.analysis?.terms ?? []) if (every(low(k.term, k.definition))) hits.push({ type: 'term', t: k.t, text: L`${k.term}：${k.definition}` });
   const cues = all('SELECT t, text, tr FROM cues WHERE video_id = ? ORDER BY n', id);
   for (let i = 0; i < cues.length; i += 1) {
     const [c, next] = [cues[i], cues[i + 1]];

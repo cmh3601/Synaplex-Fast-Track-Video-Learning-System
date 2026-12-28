@@ -16,7 +16,7 @@
 
 Long talks and lectures are hard to skim and harder to search. Synaplex is a personal workspace that turns them into text you can read, search and question, with every sentence linked to its moment in the video. It runs on your own computer, uses your own Gemini API key, and has no accounts and no third-party packages.
 
-> **Preview release.** Developed and tested on macOS. The interface and the generated guides are in Traditional Chinese. Transcripts keep the original language, and subtitles can be translated into Traditional Chinese, English, Japanese or Korean.
+> **Preview release.** Developed and tested on macOS. The interface, guides and answers come in **English and Traditional Chinese**; switch at any time from the top bar, Settings, or the Mac app's menu. Transcripts keep the original language, and subtitles can be translated into Traditional Chinese, English, Japanese or Korean.
 
 ## What you can do
 
@@ -32,7 +32,7 @@ Long talks and lectures are hard to skim and harder to search. Synaplex is a per
 
 ## Screenshots
 
-The videos shown here were made for this project.
+The videos shown here were made for this project. The screenshots use the Traditional Chinese interface.
 
 | Library | Reading view |
 |---|---|
@@ -80,8 +80,8 @@ Keep that window open while you use Synaplex. Closing it stops the program. On W
 ### First run
 
 1. Open http://localhost:4711.
-2. Go to **設定 (Settings)** and paste a [Gemini API key](https://aistudio.google.com/apikey). It is checked with Google, then stored in the macOS Keychain. On other systems it is saved as an unencrypted file in your user folder (`.config/synaplex`).
-3. Choose **放入影片 (Add video)**, then paste a link or drop a file.
+2. Go to **Settings** and paste a [Gemini API key](https://aistudio.google.com/apikey). It is checked with Google, then stored in the macOS Keychain. On other systems it is saved as an unencrypted file in your user folder (`.config/synaplex`).
+3. Choose **Add video**, then paste a link or drop a file.
 
 You can play videos, take notes and load subtitle files without a key.
 
@@ -91,6 +91,16 @@ With the Xcode Command Line Tools installed (`xcode-select --install`), this bui
 
 ```bash
 app/build.sh
+```
+
+## Updating
+
+Synaplex checks for a new version once a week, and you can check at any time under **Settings → Updates**. Nothing is installed until you click the button. It backs up the database, tries the new version on a copy, and goes back to the old one if it does not start. Your library is kept. If you have changed the code yourself, it will not overwrite your changes.
+
+Versions before 1.2.0 have no updater. Run this once in the Synaplex folder, then restart:
+
+```bash
+git pull
 ```
 
 ## Connect an AI assistant
@@ -117,6 +127,7 @@ Synaplex includes a read-only MCP server, so Claude Code, Codex and Gemini (Anti
 - Your library stays in the `data/` folder on your computer. Back up that folder to back up everything except the API key.
 - Google receives the audio and a compressed copy of a video when you analyse it, or only the link for YouTube. Translations and questions send the title and transcript, and questions also include the recent conversation. Notes and tags are never sent to Google.
 - With a free-tier Gemini key, Google may use what you send to improve its products. See the [Gemini API terms](https://ai.google.dev/gemini-api/terms).
+- The weekly update check contacts only GitHub and sends nothing from your library. You can turn it off in Settings.
 - Usage is billed to your own key. In one test, a 50-minute lecture took about 90 seconds and 350,000 tokens with Gemini Helium.
 - **Do not put Synaplex on a public server.** It has no login and only accepts connections from your own computer.
 

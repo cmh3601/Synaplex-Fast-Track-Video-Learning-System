@@ -1,4 +1,5 @@
 import { clock, h, spoken, svg } from './dom.js';
+import { L } from './i18n.js';
 
 /** 把 0 到 1 的音量畫成上下對稱的單一路徑。 */
 export function wavePath(wave, height) {
@@ -25,7 +26,7 @@ export function createAxis({ wave, duration, seek, cueAt }) {
   const tip = h('div', { cls: 'axis-tip', hidden: true });
   const bands = h('div', { cls: 'axis-bands', 'aria-hidden': 'true' });
   const pins = h('div', { cls: 'axis-pins' });
-  const track = h('div', { cls: 'axis-track', role: 'slider', tabindex: '0', 'aria-label': '播放位置', 'aria-valuemin': '0', 'aria-valuemax': String(Math.floor(duration)) },
+  const track = h('div', { cls: 'axis-track', role: 'slider', tabindex: '0', 'aria-label': L`播放位置`, 'aria-valuemin': '0', 'aria-valuemax': String(Math.floor(duration)) },
     range, under, played, head);
   const gap = [5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600].find((s) => duration / s <= 8) ?? 7200;
   const ruler = h('div', { cls: 'axis-ruler num', 'aria-hidden': 'true' }, Array.from({ length: Math.ceil((duration - gap * 0.4) / gap) }, (_, i) => h('span', { vars: { left: pct(i * gap, duration) } }, clock(i * gap))));
@@ -70,15 +71,15 @@ export function createAxis({ wave, duration, seek, cueAt }) {
     },
     setPins(points, notes, onNote) {
       pins.replaceChildren(
-        ...points.map((p) => h('button', { type: 'button', cls: 'pin pin-ai', 'aria-label': `AI 重點，${clock(p.t)}：${p.text}`, title: p.text, vars: { left: pct(p.t, duration) }, onclick: () => seek(p.t) })),
-        ...notes.map((n) => h('button', { type: 'button', cls: 'pin pin-note', 'aria-label': `筆記，${clock(n.t)}：${n.text}`, title: n.text, vars: { left: pct(n.t, duration) }, onclick: () => { seek(n.t); onNote(n); } })));
+        ...points.map((p) => h('button', { type: 'button', cls: 'pin pin-ai', 'aria-label': L`AI 重點，${clock(p.t)}：${p.text}`, title: p.text, vars: { left: pct(p.t, duration) }, onclick: () => seek(p.t) })),
+        ...notes.map((n) => h('button', { type: 'button', cls: 'pin pin-note', 'aria-label': L`筆記，${clock(n.t)}：${n.text}`, title: n.text, vars: { left: pct(n.t, duration) }, onclick: () => { seek(n.t); onNote(n); } })));
     },
     update(t) {
       now = t;
       head.style.setProperty('left', pct(t, duration));
       played.style.setProperty('clip-path', `inset(0 ${100 - (t / (duration || 1)) * 100}% 0 0)`);
       track.setAttribute('aria-valuenow', String(Math.floor(t)));
-      track.setAttribute('aria-valuetext', `${spoken(t)}，共 ${spoken(duration)}`);
+      track.setAttribute('aria-valuetext', L`${spoken(t)}，共 ${spoken(duration)}`);
       const i = chapters.findLastIndex((c) => c.t <= t + 0.05);
       if (i !== active) { bands.children[active]?.classList.remove('is-now'); bands.children[i]?.classList.add('is-now'); active = i; }
       return chapters[i] ?? null;

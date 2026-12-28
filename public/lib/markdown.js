@@ -1,4 +1,5 @@
 import { h } from './dom.js';
+import { L } from './i18n.js';
 
 const INLINE = /\*\*(.+?)\*\*|`([^`]+)`|[[【(（](\d{1,3}(?::\d{2}){1,2}(?:\s*[-–~、,，]\s*\d{1,3}(?::\d{2}){1,2})*)[\]】)）]/g;
 const seconds = (s) => s.split(':').reduce((a, p) => a * 60 + Number(p), 0);
@@ -23,7 +24,7 @@ function inline(text, onTime) {
   out.push(text.slice(last));
   return out;
 }
-export const timeLink = (sec, label, onTime) => h('button', { type: 'button', cls: 'time num', 'aria-label': `跳到 ${label}`, onclick: () => onTime(sec) }, label);
+export const timeLink = (sec, label, onTime) => h('button', { type: 'button', cls: 'time num', 'aria-label': L`跳到 ${label}`, onclick: () => onTime(sec) }, label);
 
 /** 只支援段落、清單、粗體、行內程式碼與時間碼，直接組成節點，不經過 innerHTML。 */
 export function markdown(src, onTime) {

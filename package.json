@@ -1,6 +1,6 @@
 {
   "name": "synaplex",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Turn long videos into searchable, bilingual transcripts, chapter guides and cited answers on your own computer.",
   "license": "MIT",

@@ -16,7 +16,7 @@
 
 Las charlas y clases largas son difíciles de hojear y aún más de buscar. Synaplex es un espacio de estudio personal que las convierte en texto que puedes leer, buscar e interrogar, con cada frase enlazada a su momento en el vídeo. Funciona en tu propio ordenador, usa tu propia clave de la API de Gemini y no necesita cuentas ni paquetes de terceros.
 
-> **Versión preliminar.** Desarrollada y probada en macOS. La interfaz y las guías generadas están en chino tradicional. Las transcripciones conservan el idioma original y los subtítulos se pueden traducir al chino tradicional, inglés, japonés o coreano.
+> **Versión preliminar.** Desarrollada y probada en macOS. La interfaz, las guías y las respuestas están en **inglés y chino tradicional**; puedes cambiar de idioma cuando quieras en la barra superior, en los ajustes o en el menú de la aplicación para Mac. Las transcripciones conservan el idioma original y los subtítulos se pueden traducir al chino tradicional, inglés, japonés o coreano.
 
 ## Qué puedes hacer
 
@@ -32,7 +32,7 @@ Las charlas y clases largas son difíciles de hojear y aún más de buscar. Syna
 
 ## Capturas
 
-Los vídeos que aparecen se crearon para este proyecto.
+Los vídeos que aparecen se crearon para este proyecto. Las capturas muestran la interfaz en chino tradicional.
 
 | Biblioteca | Vista de lectura |
 |---|---|
@@ -80,8 +80,8 @@ Deja esa ventana abierta mientras usas Synaplex; si la cierras, el programa se d
 ### Primer uso
 
 1. Abre http://localhost:4711.
-2. Ve a **設定 (Ajustes)** y pega una [clave de la API de Gemini](https://aistudio.google.com/apikey). Se comprueba con Google y se guarda en el llavero de macOS. En otros sistemas se guarda sin cifrar en un archivo de tu carpeta de usuario (`.config/synaplex`).
-3. Elige **放入影片 (Añadir vídeo)** y pega un enlace o suelta un archivo.
+2. Ve a **Settings (Ajustes)** y pega una [clave de la API de Gemini](https://aistudio.google.com/apikey). Se comprueba con Google y se guarda en el llavero de macOS. En otros sistemas se guarda sin cifrar en un archivo de tu carpeta de usuario (`.config/synaplex`).
+3. Elige **Add video (Añadir vídeo)** y pega un enlace o suelta un archivo.
 
 Sin clave puedes reproducir vídeos, tomar notas y cargar subtítulos.
 
@@ -91,6 +91,16 @@ Con las Xcode Command Line Tools instaladas (`xcode-select --install`), este com
 
 ```bash
 app/build.sh
+```
+
+## Actualizar
+
+Synaplex busca una versión nueva una vez por semana, y puedes comprobarlo cuando quieras en **Settings → Updates (Ajustes → Actualizaciones)**. No se instala nada hasta que pulses el botón. Hace una copia de la base de datos, prueba la versión nueva con una copia y vuelve a la anterior si no arranca. Tu biblioteca se conserva. Si has modificado el código, no sobrescribe tus cambios.
+
+Las versiones anteriores a la 1.2.0 no tienen actualizador. Ejecuta esto una vez en la carpeta de Synaplex y reinícialo:
+
+```bash
+git pull
 ```
 
 ## Conectar un asistente de IA
@@ -117,6 +127,7 @@ Synaplex incluye un servidor MCP de solo lectura. Claude Code, Codex y Gemini (A
 - Tu biblioteca se guarda en la carpeta `data/` de tu ordenador. Al copiarla, copias todo salvo la clave de la API.
 - Al analizar un vídeo, Google recibe el audio y una copia comprimida; con YouTube, solo el enlace. Las traducciones y preguntas envían el título y la transcripción, y las preguntas incluyen también la conversación reciente. Las notas y etiquetas nunca se envían a Google.
 - Con una clave gratuita de Gemini, Google puede usar lo que envías para mejorar sus productos. Consulta las [condiciones de la API de Gemini](https://ai.google.dev/gemini-api/terms).
+- La comprobación semanal solo se conecta a GitHub y no envía nada de tu biblioteca. Puedes desactivarla en los ajustes.
 - El uso se cobra a tu propia clave. En una prueba, una clase de 50 minutos tardó unos 90 segundos y usó unos 350 000 tokens con Gemini Helium.
 - **No instales Synaplex en un servidor público.** No tiene inicio de sesión y solo acepta conexiones de tu propio ordenador.
 

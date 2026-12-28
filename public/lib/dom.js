@@ -1,3 +1,5 @@
+import { L, LANG, LOCALE } from './i18n.js';
+
 /** 建立元素。文字一律以文字節點加入，不解析 HTML。 */
 export function h(tag, props, ...kids) {
   const el = document.createElement(tag);
@@ -53,8 +55,11 @@ export function clock(sec) {
   return `${hh ? `${hh}:` : ''}${mm}:${String(s % 60).padStart(2, '0')}`;
 }
 /** 給報讀軟體聽的時間。 */
-export const spoken = (sec) => { const s = Math.floor(sec || 0); return `${s >= 60 ? `${Math.floor(s / 60)} 分 ` : ''}${s % 60} 秒`; };
-export const day = (ms) => new Intl.DateTimeFormat('zh-TW', { year: 'numeric', month: 'numeric', day: 'numeric' }).format(ms);
+export const spoken = (sec) => { const s = Math.floor(sec || 0); return L`${s >= 60 ? L`${Math.floor(s / 60)} 分 ` : ''}${s % 60} 秒`; };
+export const day = (ms) => new Intl.DateTimeFormat(LOCALE, { year: 'numeric', month: LANG === 'en' ? 'short' : 'numeric', day: 'numeric' }).format(ms);
+
+/** 影片庫和影片頁共用；寫出片名，才不會刪錯。 */
+export const confirmRemoval = (title) => confirmDialog({ title: L`刪除「${title}」？`, text: L`知萃裡的影片、逐字稿、筆記和對話都會永久刪除，無法復原。你放入時的原始檔案不受影響。`, action: L`永久刪除` });
 
 /** 確認視窗。回傳使用者是否同意。 */
 export function confirmDialog({ title, text, action, extra }) {
@@ -62,7 +67,7 @@ export function confirmDialog({ title, text, action, extra }) {
     const dlg = h('dialog', { cls: 'dialog', 'aria-labelledby': 'dlg-title' },
       h('h2', { id: 'dlg-title' }, title), h('p', null, text), extra,
       h('div', { cls: 'row row-end' },
-        button('取消', { onclick: () => dlg.close('') }),
+        button(L`取消`, { onclick: () => dlg.close('') }),
         button(action, { cls: 'btn btn-primary', onclick: () => dlg.close('ok') })));
     dlg.addEventListener('close', () => { dlg.remove(); resolve(dlg.returnValue === 'ok'); });
     dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(''); });
