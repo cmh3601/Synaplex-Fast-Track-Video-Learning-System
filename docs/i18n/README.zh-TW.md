@@ -2,6 +2,8 @@
 
 <p align="center"><strong>用讀的學影片，找到關鍵那一句，留下真正重要的。</strong></p>
 
+https://github.com/user-attachments/assets/4384968d-5c6c-4681-9ff7-2bde6ae4409a
+
 <p align="center">
   <a href="../../README.md">English</a> |
   <b>繁體中文</b> |

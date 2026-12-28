@@ -2,6 +2,8 @@
 
 <p align="center"><strong>Read your videos. Find the exact sentence. Keep what matters.</strong></p>
 
+https://github.com/user-attachments/assets/4384968d-5c6c-4681-9ff7-2bde6ae4409a
+
 <p align="center">
   <b>English</b> |
   <a href="docs/i18n/README.zh-TW.md">繁體中文</a> |

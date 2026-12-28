@@ -2,6 +2,8 @@
 
 <p align="center"><strong>영상을 읽고, 필요한 한 문장을 찾고, 중요한 것을 남기세요.</strong></p>
 
+https://github.com/user-attachments/assets/4384968d-5c6c-4681-9ff7-2bde6ae4409a
+
 <p align="center">
   <a href="../../README.md">English</a> |
   <a href="README.zh-TW.md">繁體中文</a> |

@@ -2,6 +2,8 @@
 
 <p align="center"><strong>動画を読む。必要な一文を見つける。大切なことを残す。</strong></p>
 
+https://github.com/user-attachments/assets/4384968d-5c6c-4681-9ff7-2bde6ae4409a
+
 <p align="center">
   <a href="../../README.md">English</a> |
   <a href="README.zh-TW.md">繁體中文</a> |
