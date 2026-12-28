@@ -1,7 +1,9 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -13,7 +15,7 @@ const hub = path.join(tmp, 'hub'); const mine = path.join(tmp, 'mine');
 process.env.SYNAPLEX_DATA = path.join(tmp, 'unit'); // 載入前先指到暫存位置，測試才不會打開真正的影片庫
 const { changes, compare } = await import('../server/update.mjs');
 const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-const env = { ...process.env, SYNAPLEX_PORT: String(PORT), SYNAPLEX_DATA: path.join(tmp, 'data'), SYNAPLEX_KEYCHAIN_SERVICE: `Synaplex update test ${process.pid}`, XDG_CONFIG_HOME: path.join(tmp, 'config'), SYNAPLEX_GEMINI_BASE: 'http://127.0.0.1:9' };
+const env = { ...process.env, SYNAPLEX_PORT: String(PORT), SYNAPLEX_DATA: path.join(tmp, 'data'), SYNAPLEX_KEYCHAIN_SERVICE: `Synaplex update test ${process.pid}`, XDG_CONFIG_HOME: path.join(tmp, 'config'), APPDATA: path.join(tmp, 'config'), SYNAPLEX_GEMINI_BASE: 'http://127.0.0.1:9', SYNAPLEX_CONTROL: 'stdin' };
 let server; let exited = false;
 
 const call = async (method, url, body) => {
@@ -37,13 +39,13 @@ before(async () => {
   }
   fs.writeFileSync(path.join(hub, 'CHANGELOG.md'), '# Changelog\n\n## 0.9.0\n\n- 舊版\n');
   git(hub, 'init', '-qb', 'main'); publish('1.0.0'); git(tmp, 'clone', '-q', hub, mine);
-  server = spawn(process.execPath, ['server/index.mjs'], { cwd: mine, env, stdio: 'ignore' });
+  server = spawn(process.execPath, ['server/index.mjs'], { cwd: mine, env, stdio: ['pipe', 'ignore', 'ignore'] }); // 和 Windows App 啟動的方式相同
   server.once('exit', () => { exited = true; });
   await waitFor(state);
 });
 after(async () => {
   if (!exited) { const gone = new Promise((r) => { server.once('exit', r); }); server.kill(); await gone; }
-  fs.rmSync(tmp, { recursive: true, force: true });
+  fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 });
 });
 
 test('比較版本號並取出新版本的說明', () => {
@@ -108,6 +110,50 @@ test('連不上時說明原因；結束最初的程序會連新版一起結束',
   const { status, data } = await call('POST', '/api/update/check');
   assert.ok(status >= 400); assert.match(data.error, /連不上 GitHub/);
   const gone = new Promise((r) => { server.once('exit', r); });
-  server.kill('SIGTERM'); await gone;
+  if (process.platform === 'win32') server.stdin.write('shutdown\n'); else server.kill('SIGTERM'); // Mac App 用訊號，Windows App 用標準輸入
+  await gone;
   assert.equal(await state(), undefined);
+  fs.renameSync(`${hub}-away`, hub);
+});
+
+test('看守的程序被強制結束時，新版也跟著結束，不會占著連接埠', async () => {
+  const start = () => spawn(process.execPath, ['server/index.mjs'], { cwd: mine, env, stdio: ['pipe', 'ignore', 'ignore'] });
+  const first = start(); const old = await waitFor(state);
+  publish('1.5.0');
+  await call('POST', '/api/update/check');
+  assert.equal((await call('POST', '/api/update/install')).status, 200);
+  await waitFor(async () => { const s = await state(); return s && s.run !== old.run; });
+  first.kill('SIGKILL');
+  await waitFor(async () => !await state());
+});
+
+test('Windows 安裝版：從發佈頁檢查，核對雜湊值後才留下安裝程式', async () => {
+  const setup = Buffer.from('假的安裝程式'); let digest = createHash('sha256').update(setup).digest('hex'); let tag = 'v9.0.0';
+  const page = http.createServer((req, res) => {
+    const at = `http://127.0.0.1:${page.address().port}`;
+    if (req.url === '/setup') res.end(setup);
+    else if (req.url === '/log') res.end('# x\n\n## 9.0.0\n\n- 新的安裝版\n');
+    else if (!tag) { res.statusCode = 404; res.end('{}'); }
+    else res.end(JSON.stringify({ tag_name: tag, assets: [{ name: 'Synaplex-Setup-9.0.0-x64.exe', digest: `sha256:${digest}`, browser_download_url: `${at}/setup` }, { name: 'CHANGELOG.md', browser_download_url: `${at}/log` }] }));
+  });
+  await new Promise((r) => { page.listen(0, '127.0.0.1', r); });
+  const data = path.join(tmp, 'installed'); const file = path.join(data, 'update/Synaplex-Setup.exe');
+  const app = spawn(process.execPath, ['server/index.mjs'], { env: { ...env, SYNAPLEX_DATA: data, SYNAPLEX_RELEASES: `http://127.0.0.1:${page.address().port}/latest` }, stdio: ['pipe', 'ignore', 'ignore'] });
+  try {
+    const { run } = await waitFor(state);
+    const found = (await call('GET', '/api/update')).data;
+    assert.deepEqual([found.latest, found.setup, found.blocked, found.changes], ['9.0.0', true, null, [{ version: '9.0.0', items: ['新的安裝版'] }]]);
+    const good = digest; digest = '0'.repeat(64);
+    const broken = await call('POST', '/api/update/install');
+    assert.equal(broken.status, 409); assert.match(broken.data.error, /不完整/); assert.ok(!fs.existsSync(path.dirname(file)));
+    digest = good;
+    assert.deepEqual((await call('POST', '/api/update/install')).data, { version: '9.0.0', app: 'setup' });
+    assert.deepEqual(fs.readFileSync(file), setup); assert.ok(fs.existsSync(path.join(data, 'synaplex.before-update.db')));
+    await new Promise((r) => { setTimeout(r, 400); });
+    assert.equal((await state()).run, run, '安裝版由 App 結束，伺服器不自己重新啟動');
+    tag = null; // 還沒有發佈過安裝程式
+    const none = await call('POST', '/api/update/check'); assert.equal(none.status, 200); assert.equal(none.data.available, false);
+  } finally {
+    const gone = new Promise((r) => { app.once('exit', r); }); app.stdin.write('shutdown\n'); await gone; page.close();
+  }
 });

@@ -66,6 +66,15 @@ test('Mac App 的每句中文都有英文', () => {
   assert.ok(used.size > 40); assert.deepEqual([...used].filter((k) => !known.has(k)), []); assert.deepEqual([...known].filter((k) => !used.has(k)), []);
 });
 
+test('Windows App 的每句中文都有英文，也沒有漏掉標記', () => {
+  const code = read('windows/Program.cs').replace(/^\s*\/\/.*$/gm, '').replace(/ \/\/ .*$/gm, '');
+  const known = new Set([...read('windows/Language.cs').matchAll(/^\s+\["((?:[^"\\]|\\.)*)"\] = "/gm)].map((m) => m[1]));
+  const used = new Set([...code.matchAll(/\bL\("((?:[^"\\]|\\.)*)"\)/g)].map((m) => m[1]));
+  assert.ok(used.size > 35); assert.deepEqual([...used].filter((k) => !known.has(k)), []); assert.deepEqual([...known].filter((k) => !used.has(k)), []);
+  const loose = [...code.matchAll(/(\bL\()?"((?:[^"\\]|\\.)*)"/g)].filter((m) => !m[1] && HAN.test(m[2])).map((m) => m[2]);
+  assert.deepEqual(loose, ['語言 Language', '知萃 Synaplex ']); // 兩種文字並列
+});
+
 test('填入內容時不會把內容裡的符號再換一次；查不到就顯示中文', () => {
   const L = translator(() => ({ '有 {0} 句，共 {1}': '{1} in total, {0} lines' })); const [a, b] = ['{1}', '$&'];
   assert.equal(L`有 ${a} 句，共 ${b}`, '$& in total, {1} lines'); assert.equal(L`沒有翻譯 ${1}`, '沒有翻譯 1');

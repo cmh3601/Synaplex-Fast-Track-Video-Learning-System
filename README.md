@@ -14,9 +14,9 @@
 
 ![Synaplex workbench with a video, its voiceprint axis and a bilingual transcript](docs/images/workbench.png)
 
-Long talks and lectures are hard to skim and harder to search. Synaplex is a personal workspace that turns them into text you can read, search and question, with every sentence linked to its moment in the video. It runs on your own computer, uses your own Gemini API key, and has no accounts and no third-party packages.
+Long talks and lectures are hard to skim and harder to search. Synaplex is a personal workspace that turns them into text you can read, search and question, with every sentence linked to its moment in the video. It runs on your own computer, uses your own Gemini API key, and has no accounts. The program itself uses no third-party packages.
 
-> **Preview release.** Developed and tested on macOS. The interface, guides and answers come in **English and Traditional Chinese**; switch at any time from the top bar, Settings, or the Mac app's menu. Transcripts keep the original language, and subtitles can be translated into Traditional Chinese, English, Japanese or Korean.
+> **Preview release.** Developed on macOS, with an app for Windows. The interface, guides and answers come in **English and Traditional Chinese**; switch at any time from the top bar, Settings, or the app's menu. Transcripts keep the original language, and subtitles can be translated into Traditional Chinese, English, Japanese or Korean.
 
 ## What you can do
 
@@ -44,9 +44,38 @@ The videos shown here were made for this project. The screenshots use the Tradit
 
 ## Quick start
 
-You need [Node.js](https://nodejs.org) 24 or later and [ffmpeg](https://ffmpeg.org).
+There are three ways to run Synaplex. They have the same features, and all of them run on your own computer.
 
-### macOS
+| Version | Opens in | What you need |
+|---|---|---|
+| **Windows app** | Its own window | Windows 10 or 11 (64-bit). Everything else is included. |
+| **Mac app** | Its own window | [Node.js](https://nodejs.org) 24 or later, [ffmpeg](https://ffmpeg.org) and the Xcode Command Line Tools |
+| **Web version** | Your browser, on macOS, Windows or Linux | [Node.js](https://nodejs.org) 24 or later and [ffmpeg](https://ffmpeg.org) |
+
+### Windows app
+
+Download `Synaplex-Setup-<version>-x64.exe` from the [latest release](https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System/releases/latest) and open it. It needs no administrator rights, and Node.js and ffmpeg are included. Your library is in `%LOCALAPPDATA%\Synaplex\data` and is kept when you update or uninstall.
+
+> The installer is not code-signed, so Windows SmartScreen may warn you. Choose **More info → Run anyway**. Every change is installed and opened automatically on a Windows test machine, but few people have used it on their own PC yet. If something goes wrong, please [open an issue](https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System/issues).
+
+### Mac app
+
+With [Homebrew](https://brew.sh) and the Xcode Command Line Tools installed (`xcode-select --install`), this builds **知萃** and puts it in your Applications folder:
+
+```bash
+brew install node ffmpeg
+git clone https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System.git
+cd Synaplex-Fast-Track-Video-Learning-System
+app/build.sh
+```
+
+Keep the downloaded folder. The app runs from it, and your library is inside.
+
+### Web version
+
+Start Synaplex in a terminal, then open http://localhost:4711 in your browser. Keep the terminal open while you use it; closing it stops Synaplex. Docker is not used.
+
+macOS:
 
 ```bash
 brew install node ffmpeg
@@ -55,11 +84,7 @@ cd Synaplex-Fast-Track-Video-Learning-System
 npm start
 ```
 
-### Windows
-
-> **Not tested on Windows yet.** Mac and Windows share the same code, but nobody has run these steps on a real Windows PC. If something goes wrong, please [open an issue](https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System/issues).
-
-Open PowerShell and install the tools:
+Windows: open PowerShell and install the tools.
 
 ```powershell
 winget install OpenJS.NodeJS.LTS
@@ -67,7 +92,7 @@ winget install Gyan.FFmpeg
 winget install Git.Git
 ```
 
-Close PowerShell, open it again, then download and start Synaplex:
+Close PowerShell, open it again, then download and start Synaplex.
 
 ```powershell
 git clone https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System.git
@@ -75,27 +100,21 @@ cd Synaplex-Fast-Track-Video-Learning-System
 node server/index.mjs
 ```
 
-Keep that window open while you use Synaplex. Closing it stops the program. On Windows, Synaplex opens in your browser.
+Linux: install Node.js, ffmpeg and Git with your package manager, then run the same last three commands.
 
 ### First run
 
-1. Open http://localhost:4711.
-2. Go to **Settings** and paste a [Gemini API key](https://aistudio.google.com/apikey). It is checked with Google, then stored in the macOS Keychain. On other systems it is saved as an unencrypted file in your user folder (`.config/synaplex`).
+1. Open the app, or http://localhost:4711 for the web version.
+2. Go to **Settings** and paste a [Gemini API key](https://aistudio.google.com/apikey). It is checked with Google, then stored in the macOS Keychain, or encrypted for your user account on Windows. On Linux it is saved as an unencrypted file in your user folder (`.config/synaplex`).
 3. Choose **Add video**, then paste a link or drop a file.
 
 You can play videos, take notes and load subtitle files without a key.
 
-### Optional macOS app
-
-With the Xcode Command Line Tools installed (`xcode-select --install`), this builds **知萃** and puts it in your Applications folder. It opens in its own window instead of a browser tab, and starts and stops the program for you:
-
-```bash
-app/build.sh
-```
-
 ## Updating
 
 Synaplex checks for a new version once a week, and you can check at any time under **Settings → Updates**. Nothing is installed until you click the button. It backs up the database, tries the new version on a copy, and goes back to the old one if it does not start. Your library is kept. If you have changed the code yourself, it will not overwrite your changes.
+
+The Windows app updates with an installer instead: it backs up the database, downloads the new installer from GitHub, checks that it is intact, then closes and opens it.
 
 Versions before 1.2.0 have no updater. Run this once in the Synaplex folder, then restart:
 
@@ -124,7 +143,7 @@ Synaplex includes a read-only MCP server, so Claude Code, Codex and Gemini (Anti
 
 ## Privacy and cost
 
-- Your library stays in the `data/` folder on your computer. Back up that folder to back up everything except the API key.
+- Your library stays on your computer: in the `data/` folder, or in `%LOCALAPPDATA%\Synaplex\data` with the Windows app. Back up that folder to back up everything except the API key.
 - Google receives the audio and a compressed copy of a video when you analyse it, or only the link for YouTube. Translations and questions send the title and transcript, and questions also include the recent conversation. Notes and tags are never sent to Google.
 - With a free-tier Gemini key, Google may use what you send to improve its products. See the [Gemini API terms](https://ai.google.dev/gemini-api/terms).
 - The weekly update check contacts only GitHub and sends nothing from your library. You can turn it off in Settings.
@@ -141,6 +160,8 @@ npm test
 
 Tests use a fake Gemini server, so they need no key and cost nothing. The server is plain Node.js, the interface is plain JavaScript, and there is no build step. Design notes are in [docs/DESIGN.md](docs/DESIGN.md) (Traditional Chinese).
 
+To build the Windows installer, see [windows/README.md](windows/README.md) (Traditional Chinese).
+
 ## Contributing
 
 **Pull requests are welcome. Help me refine the video learning system I am building.**
@@ -148,6 +169,8 @@ Tests use a fake Gemini server, so they need no key and cost nothing. The server
 **歡迎大家提出 PR，精進我開發的影音系統。**
 
 Interface translations, Windows and Linux testing, and better transcripts are especially useful. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
+The Windows app was made by [ottolan0728](https://github.com/ottolan0728). Thank you!
 
 ## License
 

@@ -3,13 +3,16 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { DATA, HOST, ROOT } from './config.mjs';
+import { DATA, HOST, INSTALLED, ROOT } from './config.mjs';
 import { setSetting, setting, snapshot } from './db.mjs';
 import { L, lang } from './i18n.mjs';
+import { download, latest } from './releases.mjs';
 
 const exec = promisify(execFile);
 const WEEK = 7 * 24 * 3600 * 1000;
 const REMOTE = 'refs/remotes/origin/main';
+/** Windows 安裝版用安裝程式更新，其他都用 git。測試時指定假的發佈頁，也走安裝程式這條路。 */
+const BY_SETUP = INSTALLED || Boolean(process.env.SYNAPLEX_RELEASES);
 export const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 
 /** 只讀公開的內容：不詢問密碼，也不動用電腦裡存的 GitHub 登入資料。 */
@@ -33,7 +36,7 @@ export function changes(text, current, latest, language = 'zh') {
   })).filter((x) => x.version && compare(x.version, current) > 0 && compare(x.version, latest) <= 0);
 }
 
-const supported = async () => fs.existsSync(path.join(ROOT, '.git')) && works('rev-parse', '--verify', '-q', 'HEAD');
+const supported = async () => BY_SETUP || fs.existsSync(path.join(ROOT, '.git')) && works('rev-parse', '--verify', '-q', 'HEAD');
 
 /** 有自己改過的內容時不更新，免得蓋掉。 */
 async function obstacle(release) {
@@ -47,10 +50,18 @@ async function obstacle(release) {
 
 let checking = null; let installing = false;
 function fetchLatest() {
-  checking ??= git('fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/main:${REMOTE}`)
+  const look = () => (BY_SETUP ? latest().then((release) => setSetting('update_release', JSON.stringify(release)))
+    : git('fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/main:${REMOTE}`));
+  checking ??= look()
     .then(() => setSetting('update_checked', String(Date.now())), () => { throw new Error(L`連不上 GitHub，請檢查網路後再試一次。`); })
     .finally(() => { checking = null; });
   return checking;
+}
+/** 上次檢查時看到的版本。 */
+async function known() {
+  if (BY_SETUP) return JSON.parse(setting('update_release', 'null'));
+  const release = JSON.parse(await git('show', `${REMOTE}:package.json`));
+  return { ...release, log: await git('show', `${REMOTE}:CHANGELOG.md`).catch(() => '') };
 }
 
 /** 目前狀態。force 是手動檢查；否則距離上次檢查滿一週才連線。 */
@@ -64,10 +75,9 @@ export async function status({ force = false } = {}) {
   const checked = Number(setting('update_checked', 0)) || null;
   const base = { supported: true, current: VERSION, auto, checked, error, available: false };
   let release;
-  try { release = JSON.parse(await git('show', `${REMOTE}:package.json`)); } catch { return base; }
-  if (!/^\d+\.\d+\.\d+$/.test(release.version) || compare(release.version, VERSION) <= 0) return base;
-  const log = await git('show', `${REMOTE}:CHANGELOG.md`).catch(() => '');
-  return { ...base, available: true, latest: release.version, changes: changes(log, VERSION, release.version, lang()), blocked: await obstacle(release) };
+  try { release = await known(); } catch { return base; }
+  if (!/^\d+\.\d+\.\d+$/.test(release?.version) || compare(release.version, VERSION) <= 0) return base;
+  return { ...base, available: true, latest: release.version, setup: BY_SETUP, changes: changes(release.log, VERSION, release.version, lang()), blocked: BY_SETUP ? null : await obstacle(release) };
 }
 export const setAuto = (on) => setSetting('update_auto', on ? 'on' : 'off');
 
@@ -75,8 +85,9 @@ export const setAuto = (on) => setSetting('update_auto', on ? 'on' : 'off');
 async function trial(copy, version) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'synaplex-trial-'));
   const port = 20000 + Math.floor(Math.random() * 30000);
-  const env = { ...process.env, SYNAPLEX_DATA: dir, SYNAPLEX_PORT: String(port), SYNAPLEX_KEYCHAIN_SERVICE: 'Synaplex update trial', XDG_CONFIG_HOME: dir };
+  const env = { ...process.env, SYNAPLEX_DATA: dir, SYNAPLEX_PORT: String(port), SYNAPLEX_SECRET_FILE: path.join(dir, 'gemini.key') };
   delete env.SYNAPLEX_SUPERVISED;
+  delete env.SYNAPLEX_CONTROL; // 試開時沒有人在標準輸入那一頭，留著會讓它一啟動就結束
   fs.copyFileSync(copy, path.join(dir, 'synaplex.db'));
   const p = spawn(process.execPath, [path.join(ROOT, 'server/index.mjs')], { env, stdio: 'ignore', windowsHide: true });
   let ended = false; const done = new Promise((r) => { p.once('exit', () => { ended = true; r(); }); p.once('error', () => { ended = true; r(); }); });
@@ -106,7 +117,10 @@ async function rebuildApp(before) {
   return exec(path.join(ROOT, 'app/build.sh'), [ROOT, path.dirname(bundle)], { timeout: 300000 }).then(() => 'rebuilt', (err) => { console.error(L`App 沒有更新：${err.message}`); return 'failed'; });
 }
 
-/** 下載並換成新版；新版開不起來就退回原本的版本。完成後由呼叫的人重新啟動。 */
+/**
+ * 下載並換成新版；新版開不起來就退回原本的版本。完成後由呼叫的人重新啟動。
+ * Windows 安裝版只負責備份和下載（app 是 'setup'），接著由 App 結束自己並打開安裝程式。
+ */
 export async function install() {
   if (installing) throw new Error(L`正在更新，請稍候。`);
   installing = true;
@@ -116,6 +130,7 @@ export async function install() {
     if (now.blocked) throw new Error(now.blocked);
     const backup = path.join(DATA, 'synaplex.before-update.db');
     snapshot(backup);
+    if (BY_SETUP) { await download(await known()); return { version: now.latest, app: 'setup' }; }
     const before = await git('rev-parse', 'HEAD');
     try { await git('merge', '--ff-only', '--quiet', REMOTE); } catch { throw new Error(L`無法換上新版的檔案，知萃維持原本的版本。資料夾裡可能有同名的檔案。`); }
     if (!await trial(backup, now.latest)) {

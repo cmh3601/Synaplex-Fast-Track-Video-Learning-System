@@ -14,9 +14,9 @@
 
 ![Arbeitsbereich von Synaplex mit Video, Stimmachse und zweisprachigem Transkript](../images/workbench.png)
 
-Lange Vorträge lassen sich schwer überfliegen und noch schwerer durchsuchen. Synaplex ist ein persönlicher Lernarbeitsplatz, der sie in Text verwandelt, den man lesen, durchsuchen und befragen kann. Jeder Satz ist mit seiner Stelle im Video verknüpft. Es läuft auf dem eigenen Rechner, nutzt den eigenen Gemini-API-Schlüssel und kommt ohne Konten und Fremdpakete aus.
+Lange Vorträge lassen sich schwer überfliegen und noch schwerer durchsuchen. Synaplex ist ein persönlicher Lernarbeitsplatz, der sie in Text verwandelt, den man lesen, durchsuchen und befragen kann. Jeder Satz ist mit seiner Stelle im Video verknüpft. Es läuft auf dem eigenen Rechner, nutzt den eigenen Gemini-API-Schlüssel und kommt ohne Konten aus. Das Programm selbst verwendet keine Fremdpakete.
 
-> **Vorabversion.** Entwickelt und getestet unter macOS. Oberfläche, Übersichten und Antworten gibt es auf **Englisch und traditionellem Chinesisch**; umschalten lässt sich jederzeit in der oberen Leiste, in den Einstellungen oder im Menü der Mac-App. Transkripte behalten die Originalsprache, Untertitel lassen sich in traditionelles Chinesisch, Englisch, Japanisch oder Koreanisch übersetzen.
+> **Vorabversion.** Entwickelt unter macOS, mit einer App für Windows. Oberfläche, Übersichten und Antworten gibt es auf **Englisch und traditionellem Chinesisch**; umschalten lässt sich jederzeit in der oberen Leiste, in den Einstellungen oder im Menü der App. Transkripte behalten die Originalsprache, Untertitel lassen sich in traditionelles Chinesisch, Englisch, Japanisch oder Koreanisch übersetzen.
 
 ## Funktionen
 
@@ -44,9 +44,38 @@ Die gezeigten Videos wurden für dieses Projekt erstellt. Die Bilder zeigen die 
 
 ## Schnellstart
 
-Benötigt werden [Node.js](https://nodejs.org) ab Version 24 und [ffmpeg](https://ffmpeg.org).
+Synaplex lässt sich auf drei Arten nutzen. Der Funktionsumfang ist gleich, und alles läuft auf dem eigenen Rechner.
 
-### macOS
+| Variante | Öffnet sich in | Voraussetzungen |
+|---|---|---|
+| **Windows-App** | Eigenes Fenster | Windows 10 oder 11 (64 Bit). Alles andere ist enthalten. |
+| **Mac-App** | Eigenes Fenster | [Node.js](https://nodejs.org) ab Version 24, [ffmpeg](https://ffmpeg.org) und die Xcode Command Line Tools |
+| **Web-Version** | Browser, unter macOS, Windows oder Linux | [Node.js](https://nodejs.org) ab Version 24 und [ffmpeg](https://ffmpeg.org) |
+
+### Windows-App
+
+`Synaplex-Setup-<Version>-x64.exe` aus der [neuesten Version](https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System/releases/latest) herunterladen und öffnen. Administratorrechte sind nicht nötig, Node.js und ffmpeg sind enthalten. Die Bibliothek liegt in `%LOCALAPPDATA%\Synaplex\data` und bleibt bei Updates und beim Deinstallieren erhalten.
+
+> Das Installationsprogramm ist nicht signiert, daher kann Windows SmartScreen warnen. Dann **Weitere Informationen → Trotzdem ausführen** wählen. Jede Änderung wird automatisch auf einem Windows-Testrechner installiert und geöffnet, auf eigenen PCs haben es aber erst wenige benutzt. Bei Problemen bitte [ein Issue eröffnen](https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System/issues).
+
+### Mac-App
+
+Mit [Homebrew](https://brew.sh) und den Xcode Command Line Tools (`xcode-select --install`) erstellen diese Befehle **知萃** und legen die App unter „Programme“ ab:
+
+```bash
+brew install node ffmpeg
+git clone https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System.git
+cd Synaplex-Fast-Track-Video-Learning-System
+app/build.sh
+```
+
+Den heruntergeladenen Ordner behalten: Die App läuft daraus, und die Bibliothek liegt darin.
+
+### Web-Version
+
+Synaplex in einem Terminal starten und http://localhost:4711 im Browser öffnen. Das Terminal währenddessen geöffnet lassen; beim Schließen wird Synaplex beendet. Docker wird nicht verwendet.
+
+macOS:
 
 ```bash
 brew install node ffmpeg
@@ -55,11 +84,7 @@ cd Synaplex-Fast-Track-Video-Learning-System
 npm start
 ```
 
-### Windows
-
-> **Unter Windows noch nicht getestet.** Mac und Windows nutzen denselben Code, aber bisher hat niemand diese Schritte auf einem echten Windows-PC ausgeführt. Bei Problemen bitte [ein Issue eröffnen](https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System/issues).
-
-PowerShell öffnen und die Werkzeuge installieren:
+Windows: PowerShell öffnen und die Werkzeuge installieren.
 
 ```powershell
 winget install OpenJS.NodeJS.LTS
@@ -67,7 +92,7 @@ winget install Gyan.FFmpeg
 winget install Git.Git
 ```
 
-PowerShell schließen, erneut öffnen, dann Synaplex herunterladen und starten:
+PowerShell schließen, erneut öffnen, dann Synaplex herunterladen und starten.
 
 ```powershell
 git clone https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System.git
@@ -75,27 +100,21 @@ cd Synaplex-Fast-Track-Video-Learning-System
 node server/index.mjs
 ```
 
-Dieses Fenster während der Nutzung geöffnet lassen; wird es geschlossen, endet Synaplex. Unter Windows öffnet sich Synaplex im Browser.
+Linux: Node.js, ffmpeg und Git mit der Paketverwaltung installieren, dann dieselben letzten drei Befehle ausführen.
 
 ### Erster Start
 
-1. http://localhost:4711 öffnen.
-2. Unter **Settings (Einstellungen)** einen [Gemini-API-Schlüssel](https://aistudio.google.com/apikey) einfügen. Er wird bei Google geprüft und dann im macOS-Schlüsselbund gespeichert. Auf anderen Systemen wird er unverschlüsselt in einer Datei im Benutzerordner (`.config/synaplex`) gespeichert.
+1. Die App öffnen, bei der Web-Version http://localhost:4711.
+2. Unter **Settings (Einstellungen)** einen [Gemini-API-Schlüssel](https://aistudio.google.com/apikey) einfügen. Er wird bei Google geprüft und dann im macOS-Schlüsselbund gespeichert, unter Windows verschlüsselt für das eigene Benutzerkonto. Unter Linux wird er unverschlüsselt in einer Datei im Benutzerordner (`.config/synaplex`) gespeichert.
 3. **Add video (Video hinzufügen)** wählen, dann einen Link einfügen oder eine Datei ablegen.
 
 Ohne Schlüssel lassen sich Videos abspielen, Notizen schreiben und Untertitel laden.
 
-### macOS-App (optional)
-
-Mit installierten Xcode Command Line Tools (`xcode-select --install`) erstellt dieser Befehl **知萃** und legt die App unter „Programme“ ab. Sie öffnet sich in einem eigenen Fenster statt im Browser und startet und beendet das Programm selbst:
-
-```bash
-app/build.sh
-```
-
 ## Aktualisieren
 
 Synaplex sucht einmal pro Woche nach einer neuen Version. Unter **Settings → Updates (Einstellungen → Updates)** lässt sich das jederzeit von Hand anstoßen. Installiert wird erst nach einem Klick. Dabei wird die Datenbank gesichert, die neue Version an einer Kopie ausprobiert und bei einem Fehlstart die alte wiederhergestellt. Die Bibliothek bleibt erhalten. Eigene Änderungen am Code werden nicht überschrieben.
+
+Die Windows-App wird über ein Installationsprogramm aktualisiert: Sie sichert die Datenbank, lädt das neue Installationsprogramm von GitHub, prüft, ob es unbeschädigt ist, schließt sich und öffnet es.
 
 Versionen vor 1.2.0 haben diese Funktion noch nicht. Einmal im Synaplex-Ordner ausführen und danach neu starten:
 
@@ -124,7 +143,7 @@ Synaplex enthält einen MCP-Server mit reinem Lesezugriff. Claude Code, Codex un
 
 ## Datenschutz und Kosten
 
-- Die Bibliothek liegt im Ordner `data/` auf dem eigenen Rechner. Eine Sicherung dieses Ordners enthält alles außer dem API-Schlüssel.
+- Die Bibliothek liegt auf dem eigenen Rechner: im Ordner `data/` oder, bei der Windows-App, in `%LOCALAPPDATA%\Synaplex\data`. Eine Sicherung dieses Ordners enthält alles außer dem API-Schlüssel.
 - Bei der Analyse erhält Google den Ton und eine komprimierte Kopie des Videos, bei YouTube nur den Link. Übersetzungen und Fragen senden Titel und Transkript, Fragen zusätzlich das letzte Gespräch. Notizen und Schlagwörter gehen nie an Google.
 - Bei einem kostenlosen Gemini-Schlüssel kann Google die gesendeten Inhalte zur Verbesserung seiner Produkte nutzen. Siehe [Nutzungsbedingungen der Gemini API](https://ai.google.dev/gemini-api/terms).
 - Die wöchentliche Suche nach Updates kontaktiert nur GitHub und sendet nichts aus der Bibliothek. Sie lässt sich in den Einstellungen abschalten.
@@ -141,11 +160,15 @@ npm test
 
 Die Tests nutzen einen simulierten Gemini-Server und brauchen weder Schlüssel noch Geld. Der Server ist reines Node.js, die Oberfläche reines JavaScript, ein Build-Schritt entfällt. Entwurfsnotizen stehen in [docs/DESIGN.md](../DESIGN.md) (traditionelles Chinesisch).
 
+Wie das Windows-Installationsprogramm erstellt wird, steht in [windows/README.md](../../windows/README.md) (traditionelles Chinesisch).
+
 ## Mitwirken
 
 **Pull Requests sind willkommen. Hilf mir, das Video-Lernsystem, das ich entwickle, weiter zu verbessern.**
 
 Besonders hilfreich sind Übersetzungen der Oberfläche, Tests unter Windows und Linux sowie bessere Transkripte. Am besten mit [CONTRIBUTING.md](../../CONTRIBUTING.md) beginnen.
+
+Die Windows-App stammt von [ottolan0728](https://github.com/ottolan0728). Vielen Dank!
 
 ## Lizenz
 

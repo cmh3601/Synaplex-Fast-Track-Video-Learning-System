@@ -4,7 +4,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
-import { HOST, MODELS, PORT, PUBLIC, ROOT } from './config.mjs';
+import { DATA, HOME, HOST, MODELS, PORT, PUBLIC, ROOT } from './config.mjs';
 import { DEFAULTS, all, claim, close, patchVideo, run, setSetting, tx, video } from './db.mjs';
 import { ask, cancel, emptyRemoteTrash, enqueue, isBusy, mediaPath, model, recover, removeVideo, shutdown, worthTranslating } from './pipeline.mjs';
 import { checkKey } from './gemini.mjs';
@@ -15,6 +15,7 @@ import { searchAll } from './search.mjs';
 import { classify, youtubeInfo, youtubePoster } from './links.mjs';
 import { buckets, splitAtQuiet } from './media.mjs';
 import { VERSION, install, setAuto, status } from './update.mjs';
+import { discard } from './releases.mjs';
 import { L, LANGUAGES, lang, page, say, settle } from './i18n.mjs';
 
 class HttpError extends Error { constructor(status, message, code) { super(message); this.status = status; this.code = code; } }
@@ -106,7 +107,12 @@ const on = (method, pattern, fn) => routes.push({ method, re: new RegExp(`^${pat
 
 /** 設定頁顯示的 MCP 連線指令。Homebrew 的實際路徑含版本號，改用不會因升級而失效的捷徑。 */
 const stable = '/opt/homebrew/bin/node';
-const MCP = { node: process.execPath.startsWith('/opt/homebrew/Cellar/') && fs.existsSync(stable) ? stable : process.execPath, script: path.join(ROOT, 'server/mcp.mjs') };
+const MCP = {
+  node: process.execPath.startsWith('/opt/homebrew/Cellar/') && fs.existsSync(stable) ? stable : process.execPath,
+  script: path.join(ROOT, 'server', 'mcp.mjs'),
+  platform: process.platform,
+  data: DATA === HOME ? null : DATA, // 影片庫改放別處時，指令要帶上位置，MCP 才找得到同一份
+};
 
 /** 每次啟動都不同，網頁靠它知道程式已經重新啟動。 */
 const RUN = randomBytes(8).toString('hex');
@@ -129,7 +135,7 @@ on('POST', '/api/update/install', async (req, res) => {
   const result = await install().catch((err) => { throw new HttpError(409, err.message); });
   while (receiving) await new Promise((r) => { setTimeout(r, 200); });
   json(res, result);
-  setTimeout(restart, 200); // 先讓回應送出去
+  if (result.app !== 'setup') setTimeout(restart, 200); // 先讓回應送出去
 });
 
 on('POST', '/api/key', async (req, res) => {
@@ -317,7 +323,10 @@ on('POST', '/api/videos/:id/ask', async (req, res, [id]) => {
 on('DELETE', '/api/videos/:id/messages', (req, res, [id]) => { run('DELETE FROM messages WHERE video_id = ?', id); json(res, { ok: true }); });
 
 const download = (res, name, type, content) => {
-  res.writeHead(200, { 'content-type': type, 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name.replace(/[/\\:]/g, '_')).replace(/'/g, '%27')}` });
+  // Windows 檔名不能含這些字元，也不能以空白或句點結尾；保留字（CON、PRN…）加底線。
+  const safe = name.replace(/[/\\:*?"<>|\u0000-\u001f]/g, '_').replace(/[. ]+$/, '')
+    .replace(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i, '$1_$2') || 'synaplex';
+  res.writeHead(200, { 'content-type': type, 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(safe).replace(/'/g, '%27')}` });
   res.end(content);
 };
 on('GET', '/api/videos/:id/export.md', (req, res, [id]) => download(res, `${need(id).title}.md`, 'text/markdown; charset=utf-8', toMarkdown(id)));
@@ -376,14 +385,28 @@ async function windDown() {
   server.close(); server.closeAllConnections();
   try { await shutdown(); close(); } catch (err) { console.error(err.message); }
 }
-for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP']) {
-  process.on(sig, async () => {
-    if (successor) { successor.kill(sig); return; } // 更新後由新版收尾，這個程序跟著它結束
-    if (leaving) return;
-    setTimeout(() => process.exit(0), 4000).unref(); // 收尾卡住時也一定會結束
-    await windDown();
-    process.exit(0);
+async function leave() {
+  if (successor) { successor.stdin.end('shutdown\n'); return; } // 更新後由新版收尾，這個程序跟著它結束
+  if (leaving) return;
+  setTimeout(() => process.exit(0), 4000).unref(); // 收尾卡住時也一定會結束
+  await windDown();
+  process.exit(0);
+}
+for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP', ...(process.platform === 'win32' ? ['SIGBREAK'] : [])]) process.on(sig, leave);
+/**
+ * Windows 沒有 SIGTERM，所以 App 改在標準輸入寫一行 shutdown，走和收到訊號相同的收尾流程。
+ * 更新後的新版也這樣聽看守的程序。對方異常結束、管線關閉時也跟著結束，不留下占著連接埠的程序。
+ */
+if (process.env.SYNAPLEX_CONTROL === 'stdin') {
+  let buffer = '';
+  process.stdin.setEncoding('utf8');
+  process.stdin.on('data', (chunk) => {
+    const lines = (buffer + chunk).split(/\r?\n/);
+    buffer = lines.pop();
+    if (lines.some((line) => line.trim() === 'shutdown')) leave();
   });
+  process.stdin.on('end', leave);
+  process.stdin.on('error', leave);
 }
 /**
  * 更新後換成新版執行。最初的程序留下來當看守，啟動它的 App 或終端機才不會以為知萃結束了；
@@ -395,7 +418,8 @@ async function restart() {
   await windDown();
   if (process.env.SYNAPLEX_SUPERVISED === '1') process.exit(AGAIN);
   const launch = () => {
-    successor = spawn(process.execPath, [path.join(ROOT, 'server/index.mjs')], { stdio: 'inherit', env: { ...process.env, SYNAPLEX_SUPERVISED: '1' } });
+    successor = spawn(process.execPath, [path.join(ROOT, 'server/index.mjs')], { stdio: ['pipe', 'inherit', 'inherit'], env: { ...process.env, SYNAPLEX_SUPERVISED: '1', SYNAPLEX_CONTROL: 'stdin' } });
+    successor.stdin.on('error', () => {}); // 新版剛好已經結束
     successor.on('error', (err) => { console.error(err.message); process.exit(1); });
     successor.on('exit', (code) => { if (code === AGAIN) launch(); else process.exit(code ?? 0); });
   };
@@ -403,4 +427,4 @@ async function restart() {
 }
 if (!claim()) { console.error(L`這份影片庫正由另一個知萃使用，請先關閉它`); process.exit(1); }
 // 先占到連接埠才清理：已經有一份在執行時，不能動它正在用的檔案
-server.listen(PORT, HOST, () => { recover(); console.log(L`知萃 Synaplex 已啟動：http://localhost:${PORT}`); });
+server.listen(PORT, HOST, () => { recover(); discard(); console.log(L`知萃 Synaplex 已啟動：http://localhost:${PORT}`); });

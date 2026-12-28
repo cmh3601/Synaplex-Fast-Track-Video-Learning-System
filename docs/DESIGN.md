@@ -49,25 +49,28 @@
 
 ## 金鑰
 - 只從設定頁的表單輸入，先向 Google 驗證，通過才存。
-- macOS 存進鑰匙圈；其他系統存成權限 0600 的檔案。
+- macOS 存進鑰匙圈；Windows 以 DPAPI（CurrentUser）加密存檔；其他系統存成權限 0600 的檔案。
 - 瀏覽器端只拿得到「是否已設定」與末四碼；錯誤訊息會先遮蔽金鑰。
 - 伺服器只聽 127.0.0.1，檢查 Host 與 Origin，寫入請求必須帶自訂標頭。
 
-## Mac 的視窗
-- `app/main.swift` 管程式的啟動與結束，`app/window.swift` 用系統內建的 WKWebView 顯示同一套網頁。沒有用 Electron，App 不必附帶整個瀏覽器。
-- 選檔案、存檔、列印、開外部網站由 App 接手；知萃以外的網址一律交給預設瀏覽器。
-- 關掉視窗會停止播放，但分析會繼續；結束 App 才會停止程式。還在傳檔或分析時，結束前會先詢問。
-- 其他系統維持用瀏覽器開啟 `http://localhost:4711`，畫面和功能相同。
+## 桌面 App 的視窗
+- macOS：`app/main.swift` 管程式的啟動與結束，`app/window.swift` 用系統內建的 WKWebView 顯示同一套網頁。
+- Windows：`windows/Program.cs` 用系統內建的 WebView2（Edge）顯示同一套網頁，安裝包內含 Node.js 與 ffmpeg，影片庫放 `%LOCALAPPDATA%\Synaplex\data`。細節見 `windows/README.md`。
+- 兩邊都沒有用 Electron，App 不必附帶整個瀏覽器。選檔案、存檔、列印、開外部網站由 App 接手；知萃以外的網址一律交給預設瀏覽器。
+- 關掉視窗會停止播放，但分析會繼續；結束 App 才會停止程式。還在傳檔或分析時，結束前會先詢問。Windows 沒有 SIGTERM，App 用標準輸入的 `shutdown` 請伺服器正常結束。
+- Windows App 的選單語言跟著網頁走：網頁載入後通知 App，文字在 `windows/Language.cs`。對話框一律等網頁元件的事件結束後才開，否則畫面會卡住。
+- 網頁版在任何系統都用瀏覽器開啟 `http://localhost:4711`，畫面和功能與 App 相同。
 
 ## 更新版本
 - 比較 `package.json` 的版本號，新版說明取自 `CHANGELOG.md`。每週自動檢查一次，下載和安裝一定由使用者按下按鈕才開始。
 - 用 git 的「只快轉」更新：有還沒發佈的修改，或版本已經分岔時就不更新。檢查時不動用電腦裡存的 GitHub 登入資料。
 - 順序是備份資料庫、換上新版、用資料庫複本試開；失敗就退回原本的版本。備份在 `data/synaplex.before-update.db`，只留最近一份。
 - 更新後由最初的程序當看守，換成新版執行（`server/index.mjs` 的 `restart`）。`app/` 有變動時會重做 Mac App，重新打開後生效。
-- 發佈新版時：改 `package.json` 的版本號，在 `CHANGELOG.md` 最上面寫下說明，再推送到 main。
+- Windows 安裝版沒有 git，改看 GitHub 最新發佈的安裝程式（`server/releases.mjs`）：備份資料庫、下載、核對雜湊值，再由 App 正常結束自己並打開安裝程式。安裝程式的雜湊值由 GitHub 提供。
+- 發佈新版時：改 `package.json` 的版本號，在 `CHANGELOG.md` 最上面寫下說明，再推送到 main。接著推送 `v1.2.3` 這樣的標籤，GitHub Actions 會在 Windows 上測試、製作並發佈安裝程式；少了這一步，Windows App 就看不到新版。
 
 ## 語言
-- 介面有繁體中文和英文。程式裡直接寫中文並加上標記（L`…`），切到英文時用中文原句查 `public/lang/en.js`；Mac App 的在 `app/language.swift`。
+- 介面有繁體中文和英文。程式裡直接寫中文並加上標記（L`…`），切到英文時用中文原句查 `public/lang/en.js`；Mac App 的在 `app/language.swift`，Windows App 的在 `windows/Language.cs`。
 - 新增或修改介面文字時要一起補上英文，`test/lang.test.mjs` 會檢查有沒有漏掉。
 - 語言存在影片庫的設定裡，伺服器送出網頁時就寫進 `<html lang>`，切換時重新載入。第一次使用依瀏覽器決定，已經有影片的維持中文。
 - 導讀和問答跟著介面語言，指示在 `server/prompts.mjs`，兩種語言各一份，修改時要一起改。逐字稿一律保留原文。

@@ -1,10 +1,16 @@
 import path from 'node:path';
 import fs from 'node:fs';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const PUBLIC = path.join(ROOT, 'public');
-export const DATA = path.resolve(process.env.SYNAPLEX_DATA || path.join(ROOT, 'data'));
+
+/** Windows 安裝版：程式旁邊附有自己的 Node.js。 */
+export const INSTALLED = process.platform === 'win32' && fs.existsSync(path.join(ROOT, 'runtime', 'node.exe'));
+/** 安裝版更新時會換掉整個程式資料夾，影片庫要放在別處；其他情況放在專案的 data/。 */
+export const HOME = INSTALLED ? path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'Synaplex', 'data') : path.join(ROOT, 'data');
+export const DATA = path.resolve(process.env.SYNAPLEX_DATA || HOME);
 export const MEDIA = path.join(DATA, 'media');
 export const PORT = Number(process.env.SYNAPLEX_PORT || 4711);
 export const HOST = '127.0.0.1';

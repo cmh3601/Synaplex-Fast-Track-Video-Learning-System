@@ -49,7 +49,7 @@ export async function settings(root, app) {
       button(L`開始分析`, { onclick: async () => { for (const v of waiting) await api.post(`/api/videos/${v.id}/analyze`, { resume: true }); app.navigate('/'); } })));
   }
 
-  const where = app.state.key.store === 'keychain' ? L`這台 Mac 的鑰匙圈` : L`知萃的資料夾，只有你的使用者帳號能讀取`;
+  const where = { keychain: L`這台 Mac 的鑰匙圈`, dpapi: L`這台 Windows 電腦（已加密）` }[app.state.key.store] ?? L`知萃的資料夾，只有你的使用者帳號能讀取`;
   const modelNote = h('p', { cls: 'help', 'aria-live': 'polite' });
   const models = h('fieldset', { cls: 'models' }, h('legend', { cls: 'visually-hidden' }, L`分析用的模型`), app.state.models.map((m) => h('label', null,
     h('input', { type: 'radio', name: 'model', value: m.id, checked: m.id === app.state.model, async onchange() {
@@ -57,11 +57,16 @@ export async function settings(root, app) {
     } }), h('span', null, h('b', null, m.name), h('small', null, m.note)))));
 
   const copyable = (text, label) => { const b = button(L`複製`, { 'aria-label': L`複製${label}`, async onclick() { try { await navigator.clipboard.writeText(text); b.lastChild.textContent = L`已複製`; } catch { b.lastChild.textContent = L`請手動選取`; } setTimeout(() => { b.lastChild.textContent = L`複製`; }, 2000); } }); return h('div', { cls: 'code desk' }, h('code', null, text), b); };
-  const { node, script } = app.state.mcp;
-  const command = `claude mcp add --scope user synaplex -- "${node}" "${script}"`;
-  const codex = `codex mcp add synaplex -- "${node}" "${script}"`;
-  const gemini = `~/.gemini/bin/agy mcp add synaplex "${node}" "${script}"`;
-  const desktop = JSON.stringify({ mcpServers: { synaplex: { command: node, args: [script] } } }, null, 2);
+  const { node, script, platform, data } = app.state.mcp;
+  const win = platform === 'win32';
+  // Windows 的指令貼在 PowerShell：用單引號包住路徑，路徑裡的單引號要寫兩次；其他系統用雙引號
+  const q = (s) => (win ? `'${s.replaceAll("'", "''")}'` : `"${s}"`);
+  const run = `${q(node)} ${q(script)}`;
+  const place = (flag) => (data ? `${flag} ${q(`SYNAPLEX_DATA=${data}`)} ` : '');
+  const command = `claude mcp add ${place('-e')}--scope user synaplex -- ${run}`; // -e 會把後面的字都當成環境變數，不能緊接著名稱
+  const codex = `codex mcp add synaplex ${place('--env')}-- ${run}`;
+  const gemini = `${win ? 'agy' : '~/.gemini/bin/agy'} mcp add ${place('--env')}synaplex ${run}`;
+  const desktop = JSON.stringify({ mcpServers: { synaplex: { command: node, args: [script], ...(data && { env: { SYNAPLEX_DATA: data } }) } } }, null, 2);
 
   const languages = h('fieldset', { cls: 'models languages' }, h('legend', { cls: 'visually-hidden' }, L`介面語言`), LANGUAGES.map(([k, name]) => h('label', null,
     h('input', { type: 'radio', name: 'language', value: k, checked: k === LANG, async onchange() {
@@ -76,7 +81,7 @@ export async function settings(root, app) {
     h('section', { cls: 'setting' }, h('h2', null, L`模型`), h('div', null, models, modelNote)),
     h('section', { cls: 'setting' }, h('h2', null, L`讓 AI 助理查詢影片庫`), h('div', null,
       h('p', null, L`連接後，可以直接問「我看過的影片裡，誰講過某個主題」。AI 助理只能讀取，不能修改或刪除，知萃沒有執行時也能用。`),
-      h('p', { cls: 'help' }, L`在終端機貼上你要用的那一行，再重新開啟該工具。`),
+      h('p', { cls: 'help' }, win ? L`在 PowerShell 貼上你要用的那一行，再重新開啟該工具。` : L`在終端機貼上你要用的那一行，再重新開啟該工具。`),
       h('h3', null, 'Claude Code'), copyable(command, L`Claude Code 指令`), h('h3', null, 'Codex'), copyable(codex, L`Codex 指令`), h('h3', null, L`Gemini（Antigravity CLI）`), copyable(gemini, L`Gemini 指令`),
       h('h3', null, L`Claude 桌面版`), h('p', { cls: 'help' }, L`開啟 Claude 的設定，到「開發者」編輯設定檔，貼上這段內容。檔案裡已有其他設定時，只加入 synaplex 那一段。`), copyable(desktop, L`桌面版設定`),
       h('p', { cls: 'help' }, L`AI 助理讀到的逐字稿和筆記，會送到提供它的公司（Anthropic、OpenAI 或 Google）。如果移動知萃的資料夾，要回到這裡重新複製。`))),

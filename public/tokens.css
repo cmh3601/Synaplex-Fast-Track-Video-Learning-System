@@ -22,9 +22,9 @@
   --color-focus: var(--mark-now); --color-played: var(--mark-now);
   --color-error: oklch(0.78 0.13 22);
 
-  --font-display: "Songti TC", "Noto Serif TC", "Source Han Serif TC", serif;
-  --font-body: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-  --font-num: "DIN Alternate", "Barlow Semi Condensed", "PingFang TC", sans-serif;
+  --font-display: "Songti TC", "Noto Serif TC", "Source Han Serif TC", "PMingLiU", "Microsoft JhengHei", serif;
+  --font-body: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+  --font-num: "DIN Alternate", "Barlow Semi Condensed", "PingFang TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
 
   --radius-card: 3px; --rule-hair: 1px; --nib: -10deg;
   --topbar: 60px; --control: 38px; --container: 1240px; --gutter: 40px;

@@ -11,20 +11,27 @@ const PORT = 4788;
 const base = `http://127.0.0.1:${PORT}`;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'synaplex-test-'));
 const SERVICE = `Synaplex test ${process.pid}`;
-const env = { ...process.env, SYNAPLEX_PORT: String(PORT), SYNAPLEX_DATA: path.join(tmp, 'data'), SYNAPLEX_KEYCHAIN_SERVICE: SERVICE, XDG_CONFIG_HOME: path.join(tmp, 'config') };
+// 每個系統都測自己真正的金鑰存放方式（鑰匙圈、DPAPI、檔案），只換成測試用的名稱和資料夾
+const env = { ...process.env, SYNAPLEX_PORT: String(PORT), SYNAPLEX_DATA: path.join(tmp, 'data'), SYNAPLEX_KEYCHAIN_SERVICE: SERVICE, XDG_CONFIG_HOME: path.join(tmp, 'config'), APPDATA: path.join(tmp, 'config'), SYNAPLEX_CONTROL: 'stdin' };
 let mock; let server; let id; let logs = '';
 
 const api = async (method, url, body, headers = {}) => {
-  const res = await fetch(base + url, { method, headers: { 'x-synaplex': '1', ...headers }, body: body && !Buffer.isBuffer(body) ? JSON.stringify(body) : body });
+  // connection: close 避免重啟伺服器後 fetch 重用已斷開的連線（EPIPE）。
+  const res = await fetch(base + url, { method, headers: { 'x-synaplex': '1', connection: 'close', ...headers }, body: body && !Buffer.isBuffer(body) ? JSON.stringify(body) : body });
   const type = res.headers.get('content-type') ?? '';
   return { status: res.status, headers: res.headers, data: type.includes('json') ? await res.json() : await res.text() };
 };
 const boot = async () => {
-  server = spawn(process.execPath, ['server/index.mjs'], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+  server = spawn(process.execPath, ['server/index.mjs'], { env, stdio: ['pipe', 'pipe', 'pipe'] });
   server.stderr.on('data', (d) => { logs += d; });
   await new Promise((resolve) => { server.stdout.on('data', (d) => { logs += d; resolve(); }); });
 };
-const halt = () => new Promise((resolve) => { server.once('exit', resolve); server.kill(); });
+// 和 Windows App 一樣，在標準輸入寫 shutdown 請伺服器正常結束，逾時才強制結束。
+const halt = () => new Promise((resolve) => {
+  const timer = setTimeout(() => server.kill(), 6000);
+  server.once('exit', () => { clearTimeout(timer); resolve(); });
+  server.stdin.write('shutdown\n');
+});
 const until = async (vid, ...states) => {
   for (let i = 0; i < 300; i += 1) {
     const { data } = await api('GET', `/api/videos/${vid}`);
@@ -45,7 +52,7 @@ before(async () => {
 after(async () => {
   await api('DELETE', '/api/key').catch(() => {});
   await halt(); mock.close();
-  fs.rmSync(tmp, { recursive: true, force: true });
+  fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 });
 });
 
 test('第一次打開依瀏覽器決定語言，之後可以切換，錯誤訊息和網頁一起換', async () => {
@@ -81,7 +88,7 @@ test('無效的金鑰會被擋下，有效的才儲存，而且不會再傳回�
   assert.ok(!JSON.stringify(wrong.data).includes('wrong-key-wrong-key-wrong'));
   assert.equal((await api('GET', '/api/state')).data.key.configured, false);
   const ok = await api('POST', '/api/key', { key: TEST_KEY });
-  assert.deepEqual([ok.data.configured, ok.data.last4], [true, '0001']);
+  assert.deepEqual([ok.data.configured, ok.data.last4, ok.data.store], [true, '0001', { darwin: 'keychain', win32: 'dpapi' }[process.platform] ?? 'file']);
   for (const url of ['/api/state', '/api/videos', `/api/videos/${id}`]) assert.ok(!JSON.stringify((await api('GET', url)).data).includes(TEST_KEY));
 });
 
@@ -456,7 +463,10 @@ test('處理到一半關閉：停掉轉檔、標成可接續、資料庫收成�
   const f = clip('長片.mkv', ['-f', 'lavfi', '-i', 'testsrc2=s=1280x720:d=120', '-c:v', 'mpeg4', '-q:v', '3']);
   const v = await upload(f);
   await until(v.id, 'running');
-  const pids = () => { try { return String(execFileSync('pgrep', ['-f', `${v.id}.play`])).trim(); } catch { return ''; } };
+  const list = process.platform === 'win32'
+    ? ['powershell.exe', ['-NoProfile', '-Command', `(Get-CimInstance Win32_Process -Filter "Name='ffmpeg.exe'" | Where-Object CommandLine -like '*${v.id}.play*').ProcessId`]]
+    : ['pgrep', ['-f', `${v.id}.play`]];
+  const pids = () => { try { return String(execFileSync(...list)).trim(); } catch { return ''; } };
   for (let i = 0; i < 50 && !pids(); i += 1) await new Promise((r) => { setTimeout(r, 40); });
   assert.ok(pids(), '轉檔程序應該正在執行');
   await halt();
@@ -466,6 +476,22 @@ test('處理到一半關閉：停掉轉檔、標成可接續、資料庫收成�
   const after = (await api('GET', `/api/videos/${v.id}`)).data;
   assert.deepEqual([after.status, /從中斷處繼續/.test(after.error)], ['stopped', true]);
   await api('DELETE', `/api/videos/${v.id}`);
+});
+
+test('Windows：舊版的明文金鑰會改成加密，明文檔會刪掉', { skip: process.platform !== 'win32' }, async () => {
+  const plain = path.join(tmp, 'config/synaplex/gemini.key'); const cipher = path.join(tmp, 'config/Synaplex/gemini.key.dpapi');
+  assert.ok(!fs.readFileSync(cipher, 'utf8').includes(TEST_KEY));
+  await halt();
+  fs.rmSync(cipher); fs.writeFileSync(plain, TEST_KEY);
+  await boot();
+  assert.equal((await api('GET', '/api/state')).data.key.last4, '0001');
+  assert.ok(fs.existsSync(cipher) && !fs.existsSync(plain));
+});
+
+test('匯出的檔名在 Windows 也能用', async () => {
+  const name = async (title) => { await api('PATCH', `/api/videos/${id}`, { title }); return decodeURIComponent((await api('GET', `/api/videos/${id}/export.md`)).headers.get('content-disposition').split("''")[1]); };
+  assert.equal(await name('問答：A/B? "最終版" <1>'), '問答：A_B_ _最終版_ _1_.md');
+  assert.equal(await name('CON'), 'CON_.md');
 });
 
 test('金鑰重啟後仍在；刪除影片會清掉本機與 Google 端的檔案', async () => {

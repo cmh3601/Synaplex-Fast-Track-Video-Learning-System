@@ -14,9 +14,9 @@
 
 ![Synaplex 작업 화면: 영상, 음성 파형 축, 이중 언어 자막](../images/workbench.png)
 
-긴 강연과 강의는 훑어보기도, 검색하기도 어렵습니다. Synaplex는 영상을 읽고, 찾고, 질문할 수 있는 글로 바꿔 주는 개인용 학습 도구입니다. 모든 문장이 영상의 해당 순간과 연결됩니다. 내 컴퓨터에서 실행되고 내 Gemini API 키를 사용하며, 계정도 외부 패키지도 필요 없습니다.
+긴 강연과 강의는 훑어보기도, 검색하기도 어렵습니다. Synaplex는 영상을 읽고, 찾고, 질문할 수 있는 글로 바꿔 주는 개인용 학습 도구입니다. 모든 문장이 영상의 해당 순간과 연결됩니다. 내 컴퓨터에서 실행되고 내 Gemini API 키를 사용하며, 계정이 필요 없습니다. 프로그램 자체는 외부 패키지를 사용하지 않습니다.
 
-> **미리보기 버전입니다.** macOS에서 개발하고 테스트했습니다. 화면, 안내, 답변은 **영어와 번체 중국어**를 지원하며, 상단 바, 설정, Mac 앱 메뉴에서 언제든지 바꿀 수 있습니다. 녹취록은 원래 언어로 유지되며, 자막은 번체 중국어, 영어, 일본어, 한국어로 번역할 수 있습니다.
+> **미리보기 버전입니다.** macOS에서 개발했으며 Windows 앱도 있습니다. 화면, 안내, 답변은 **영어와 번체 중국어**를 지원하며, 상단 바, 설정, 앱 메뉴에서 언제든지 바꿀 수 있습니다. 녹취록은 원래 언어로 유지되며, 자막은 번체 중국어, 영어, 일본어, 한국어로 번역할 수 있습니다.
 
 ## 할 수 있는 일
 
@@ -44,9 +44,38 @@
 
 ## 빠른 시작
 
-[Node.js](https://nodejs.org) 24 이상과 [ffmpeg](https://ffmpeg.org)가 필요합니다.
+Synaplex를 사용하는 방법은 세 가지입니다. 기능은 모두 같고, 모두 내 컴퓨터에서 실행됩니다.
 
-### macOS
+| 종류 | 열리는 곳 | 필요한 것 |
+|---|---|---|
+| **Windows 앱** | 자체 창 | Windows 10 또는 11(64비트). 나머지는 모두 포함되어 있습니다 |
+| **Mac 앱** | 자체 창 | [Node.js](https://nodejs.org) 24 이상, [ffmpeg](https://ffmpeg.org), Xcode Command Line Tools |
+| **웹 버전** | 브라우저(macOS, Windows, Linux) | [Node.js](https://nodejs.org) 24 이상과 [ffmpeg](https://ffmpeg.org) |
+
+### Windows 앱
+
+[최신 릴리스](https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System/releases/latest)에서 `Synaplex-Setup-<버전>-x64.exe`를 내려받아 엽니다. 관리자 권한이 필요 없고 Node.js와 ffmpeg도 포함되어 있습니다. 보관함은 `%LOCALAPPDATA%\Synaplex\data`에 있으며, 업데이트하거나 제거해도 남아 있습니다.
+
+> 설치 프로그램에 코드 서명이 없어 Windows SmartScreen이 경고할 수 있습니다. **추가 정보 → 실행**을 선택하세요. 변경할 때마다 Windows 테스트 환경에서 자동으로 설치하고 실행해 확인하지만, 실제 PC에서 사용해 본 사람은 아직 많지 않습니다. 문제가 있으면 [이슈로 알려 주세요](https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System/issues).
+
+### Mac 앱
+
+[Homebrew](https://brew.sh)와 Xcode Command Line Tools(`xcode-select --install`)를 설치한 뒤 다음을 실행하면 **知萃** 앱이 응용 프로그램 폴더에 들어갑니다.
+
+```bash
+brew install node ffmpeg
+git clone https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System.git
+cd Synaplex-Fast-Track-Video-Learning-System
+app/build.sh
+```
+
+내려받은 폴더는 그대로 두세요. 앱이 그 안의 프로그램을 사용하며 보관함도 그 안에 있습니다.
+
+### 웹 버전
+
+터미널에서 Synaplex를 시작한 뒤 브라우저에서 http://localhost:4711 을 엽니다. 사용하는 동안 터미널을 열어 두세요. 닫으면 중지됩니다. Docker는 사용하지 않습니다.
+
+macOS:
 
 ```bash
 brew install node ffmpeg
@@ -55,11 +84,7 @@ cd Synaplex-Fast-Track-Video-Learning-System
 npm start
 ```
 
-### Windows
-
-> **Windows에서는 아직 테스트하지 않았습니다.** Mac과 같은 프로그램이지만, 실제 Windows PC에서 이 단계를 실행해 본 사람은 아직 없습니다. 문제가 있으면 [이슈로 알려 주세요](https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System/issues).
-
-PowerShell을 열고 필요한 도구를 설치합니다.
+Windows: PowerShell을 열고 필요한 도구를 설치합니다.
 
 ```powershell
 winget install OpenJS.NodeJS.LTS
@@ -75,27 +100,21 @@ cd Synaplex-Fast-Track-Video-Learning-System
 node server/index.mjs
 ```
 
-사용하는 동안 이 창을 열어 두세요. 닫으면 Synaplex도 멈춥니다. Windows에서는 브라우저로 열립니다.
+Linux: 패키지 관리자로 Node.js, ffmpeg, Git을 설치한 뒤 마지막 세 줄과 같은 명령을 실행합니다.
 
 ### 처음 사용하기
 
-1. http://localhost:4711 을 엽니다.
-2. **Settings(설정)** 에서 [Gemini API 키](https://aistudio.google.com/apikey)를 붙여 넣습니다. Google에서 확인한 뒤 macOS 키체인에 저장합니다. 다른 시스템에서는 사용자 폴더의 파일(`.config/synaplex`)에 암호화하지 않고 저장합니다.
+1. 앱을 엽니다. 웹 버전은 http://localhost:4711 을 엽니다.
+2. **Settings(설정)** 에서 [Gemini API 키](https://aistudio.google.com/apikey)를 붙여 넣습니다. Google에서 확인한 뒤 macOS에서는 키체인에, Windows에서는 내 계정만 읽을 수 있도록 암호화해 저장합니다. Linux에서는 사용자 폴더의 파일(`.config/synaplex`)에 암호화하지 않고 저장합니다.
 3. **Add video(영상 추가)** 를 선택하고 링크를 붙여 넣거나 파일을 끌어다 놓습니다.
 
 키가 없어도 영상 재생, 메모, 자막 파일 불러오기는 할 수 있습니다.
 
-### macOS 앱 (선택)
-
-Xcode Command Line Tools(`xcode-select --install`)를 설치한 뒤 다음을 실행하면 **知萃** 앱이 응용 프로그램 폴더에 들어갑니다. 브라우저 대신 자체 창에서 열리며, 프로그램을 자동으로 시작하고 종료합니다.
-
-```bash
-app/build.sh
-```
-
 ## 업데이트
 
 Synaplex는 일주일에 한 번 새 버전을 확인하며, **Settings → Updates(설정 → 업데이트)** 에서 언제든지 직접 확인할 수 있습니다. 버튼을 누르기 전에는 설치하지 않습니다. 데이터베이스를 백업하고 복사본으로 새 버전을 시험한 뒤, 시작되지 않으면 이전 버전으로 되돌립니다. 보관함은 그대로 유지됩니다. 코드를 직접 수정했다면 그 내용을 덮어쓰지 않습니다.
+
+Windows 앱은 설치 프로그램으로 업데이트합니다. 데이터베이스를 백업하고 GitHub에서 새 설치 프로그램을 내려받아 손상되지 않았는지 확인한 뒤, Synaplex를 닫고 설치 프로그램을 엽니다.
 
 1.2.0 이전 버전에는 업데이트 기능이 없습니다. Synaplex 폴더에서 다음을 한 번 실행한 뒤 다시 시작하세요.
 
@@ -124,7 +143,7 @@ git pull
 
 ## 개인 정보와 비용
 
-- 보관함은 컴퓨터의 `data/` 폴더에 저장됩니다. 이 폴더를 백업하면 API 키를 제외한 모든 것이 백업됩니다.
+- 보관함은 내 컴퓨터에 저장됩니다. 보통은 `data/` 폴더, Windows 앱에서는 `%LOCALAPPDATA%\Synaplex\data`입니다. 이 폴더를 백업하면 API 키를 제외한 모든 것이 백업됩니다.
 - 영상을 분석할 때 Google에는 음성과 압축한 영상이 전송됩니다. YouTube는 링크만 전송됩니다. 번역과 질문에는 제목과 녹취록이, 질문에는 최근 대화도 함께 전송됩니다. 메모와 태그는 Google로 보내지 않습니다.
 - 무료 등급 Gemini 키를 쓰면 Google이 보낸 내용을 제품 개선에 사용할 수 있습니다. [Gemini API 약관](https://ai.google.dev/gemini-api/terms)을 확인하세요.
 - 매주 업데이트를 확인할 때는 GitHub에만 연결하며 보관함의 내용은 보내지 않습니다. 설정에서 끌 수 있습니다.
@@ -141,11 +160,15 @@ npm test
 
 테스트는 가짜 Gemini 서버를 사용하므로 키도 비용도 필요 없습니다. 서버는 순수 Node.js, 화면은 순수 JavaScript이며 빌드 과정이 없습니다. 설계 기록은 [docs/DESIGN.md](../DESIGN.md)(번체 중국어)에 있습니다.
 
+Windows 설치 프로그램을 만드는 방법은 [windows/README.md](../../windows/README.md)(번체 중국어)를 참고하세요.
+
 ## 기여하기
 
 **풀 리퀘스트를 환영합니다. 제가 개발하고 있는 이 영상 학습 시스템을 함께 다듬어 주세요.**
 
 화면 번역, Windows와 Linux 테스트, 더 정확한 녹취록이 특히 도움이 됩니다. 먼저 [CONTRIBUTING.md](../../CONTRIBUTING.md)를 읽어 주세요.
+
+Windows 앱은 [ottolan0728](https://github.com/ottolan0728) 님이 만들었습니다. 고맙습니다!
 
 ## 라이선스
 

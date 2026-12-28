@@ -1,0 +1,4 @@
+# 在 Windows 取出檔案時也用 LF，程式、測試和安裝包的內容才會到處一致。
+* text=auto eol=lf
+*.png binary
+*.ico binary

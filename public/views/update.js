@@ -35,15 +35,21 @@ export function updateSection(app) {
     fill(result, h('div', { cls: 'notice desk update-new' }, h('h3', null, L`有新版本 ${state.latest}`),
       state.changes.map((c) => h('div', null, state.changes.length > 1 && h('p', { cls: 'quiet' }, c.version), h('ul', null, c.items.map((x) => h('li', null, x))))),
       state.blocked ? h('p', { cls: 'is-error' }, state.blocked)
-        : [h('p', { cls: 'quiet' }, L`會先備份資料庫並試開新版，成功後才切換。影片和筆記都會保留。`), button(L`下載並更新到 ${state.latest}`, { cls: 'btn btn-primary', onclick: (e) => install(e.currentTarget) })]));
+        : [h('p', { cls: 'quiet' }, state.setup ? L`會先備份資料庫，下載完成後關閉知萃並安裝新版。影片和筆記都會保留。` : L`會先備份資料庫並試開新版，成功後才切換。影片和筆記都會保留。`), button(L`下載並更新到 ${state.latest}`, { cls: 'btn btn-primary', onclick: (e) => install(e.currentTarget) })]));
   }
 
   async function install(go) {
     if (busy) return;
-    lock(true); go.disabled = true; go.lastChild.textContent = L`正在下載並測試新版⋯`;
+    lock(true); go.disabled = true; go.lastChild.textContent = state.setup ? L`正在下載新版⋯` : L`正在下載並測試新版⋯`;
     const { run } = app.state;
     let done;
     try { done = await api.post('/api/update/install'); } catch (err) { lock(false); say(err.message, true); return; }
+    if (done.app === 'setup') {
+      lock(false);
+      if (!window.chrome?.webview) { say(L`安裝程式已經下載到影片庫的 update 資料夾。請結束知萃，再打開它完成更新。`); return; }
+      say(L`已下載新版，知萃會關閉並開啟安裝程式。`); window.chrome.webview.postMessage('install-update'); // 由 Windows App 接手
+      return;
+    }
     go.lastChild.textContent = L`正在重新啟動⋯`;
     try { sessionStorage.setItem(DONE, JSON.stringify(done)); } catch { /* 只是少了完成訊息 */ }
     for (let i = 0; i < 120; i += 1) {

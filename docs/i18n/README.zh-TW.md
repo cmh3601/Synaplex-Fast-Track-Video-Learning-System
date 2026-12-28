@@ -14,9 +14,9 @@
 
 ![知萃工作台：影片、聲紋軸與雙語逐字稿](../images/workbench.png)
 
-長篇演講和課程很難快速瀏覽，更難搜尋。知萃（Synaplex）是個人用的學習工具，把影片變成可以閱讀、搜尋、提問的文字，而且每一句都連回影片裡的那一刻。它在你自己的電腦上執行，使用你自己的 Gemini API key，不需要帳號，也沒有使用任何第三方套件。
+長篇演講和課程很難快速瀏覽，更難搜尋。知萃（Synaplex）是個人用的學習工具，把影片變成可以閱讀、搜尋、提問的文字，而且每一句都連回影片裡的那一刻。它在你自己的電腦上執行，使用你自己的 Gemini API key，不需要帳號。程式本身沒有使用任何第三方套件。
 
-> **預覽版。** 在 macOS 上開發與測試。介面、導讀和問答有**繁體中文與英文**兩種版本，可以隨時從頂列、設定頁或 Mac App 的選單切換；逐字稿保留影片原本的語言，字幕可以翻譯成繁體中文、英文、日文或韓文。
+> **預覽版。** 在 macOS 上開發，另有 Windows App。介面、導讀和問答有**繁體中文與英文**兩種版本，可以隨時從頂列、設定頁或 App 的選單切換；逐字稿保留影片原本的語言，字幕可以翻譯成繁體中文、英文、日文或韓文。
 
 ## 可以做什麼
 
@@ -44,9 +44,38 @@
 
 ## 快速開始
 
-需要 [Node.js](https://nodejs.org) 24 以上和 [ffmpeg](https://ffmpeg.org)。
+知萃有三種使用方式，功能相同，而且都在你自己的電腦上執行。
 
-### macOS
+| 版本 | 開啟方式 | 需要準備 |
+|---|---|---|
+| **Windows App** | 自己的視窗 | Windows 10 或 11（64 位元），其他都已內含 |
+| **Mac App** | 自己的視窗 | [Node.js](https://nodejs.org) 24 以上、[ffmpeg](https://ffmpeg.org) 和 Xcode Command Line Tools |
+| **網頁版** | 瀏覽器，macOS、Windows、Linux 都可以 | [Node.js](https://nodejs.org) 24 以上和 [ffmpeg](https://ffmpeg.org) |
+
+### Windows App
+
+從[最新版本](https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System/releases/latest)下載 `Synaplex-Setup-<版本>-x64.exe`，打開就能安裝。不需要系統管理員權限，也已經內含 Node.js 和 ffmpeg。影片庫放在 `%LOCALAPPDATA%\Synaplex\data`，更新和解除安裝都會保留。
+
+> 安裝程式沒有程式碼簽章，Windows SmartScreen 可能會先攔下，請選「其他資訊 → 仍要執行」。每次修改都會在 Windows 測試機上自動安裝並開啟一次，但還沒有很多人在自己的電腦上用過。遇到問題請[開 issue 告訴我](https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System/issues)。
+
+### Mac App
+
+先安裝 [Homebrew](https://brew.sh) 和 Xcode Command Line Tools（`xcode-select --install`），再執行下面的指令，就會把**知萃**放進「應用程式」：
+
+```bash
+brew install node ffmpeg
+git clone https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System.git
+cd Synaplex-Fast-Track-Video-Learning-System
+app/build.sh
+```
+
+請保留下載的資料夾。App 會使用裡面的程式，影片庫也在裡面。
+
+### 網頁版
+
+在終端機啟動知萃，再用瀏覽器開啟 http://localhost:4711 。使用期間請保留終端機視窗，關掉就會停止。不需要 Docker。
+
+macOS：
 
 ```bash
 brew install node ffmpeg
@@ -55,11 +84,7 @@ cd Synaplex-Fast-Track-Video-Learning-System
 npm start
 ```
 
-### Windows
-
-> **尚未在 Windows 上實測。** Mac 和 Windows 使用同一套程式，但還沒有人在真正的 Windows 電腦上跑過這些步驟。遇到問題請[開 issue 告訴我](https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System/issues)。
-
-開啟 PowerShell，安裝需要的工具：
+Windows：開啟 PowerShell，安裝需要的工具。
 
 ```powershell
 winget install OpenJS.NodeJS.LTS
@@ -67,7 +92,7 @@ winget install Gyan.FFmpeg
 winget install Git.Git
 ```
 
-關掉 PowerShell 再重新打開，下載並啟動知萃：
+關掉 PowerShell 再重新打開，下載並啟動知萃。
 
 ```powershell
 git clone https://github.com/cmh3601/Synaplex-Fast-Track-Video-Learning-System.git
@@ -75,27 +100,21 @@ cd Synaplex-Fast-Track-Video-Learning-System
 node server/index.mjs
 ```
 
-使用期間請保留這個視窗，關掉就會停止知萃。在 Windows 上，知萃會用瀏覽器開啟。
+Linux：用套件管理工具安裝 Node.js、ffmpeg 和 Git，再執行同樣的最後三行指令。
 
 ### 第一次使用
 
-1. 開啟 http://localhost:4711 。
-2. 到「設定」貼上 [Gemini API key](https://aistudio.google.com/apikey)。知萃會先向 Google 驗證，再存進 macOS 鑰匙圈。其他系統會存成使用者資料夾裡的檔案（`.config/synaplex`），沒有加密。
+1. 開啟 App；網頁版請開啟 http://localhost:4711 。
+2. 到「設定」貼上 [Gemini API key](https://aistudio.google.com/apikey)。知萃會先向 Google 驗證，再存進 macOS 鑰匙圈；在 Windows 會加密，只有你的使用者帳號能解開。在 Linux 會存成使用者資料夾裡的檔案（`.config/synaplex`），沒有加密。
 3. 按「放入影片」，貼上網址或拖進檔案。
 
 沒有 API key 也可以播放影片、寫筆記和載入字幕檔。
 
-### 製作 macOS App（選用）
-
-安裝 Xcode Command Line Tools（`xcode-select --install`）後，執行下面的指令，就會把**知萃**放進「應用程式」。它會開啟自己的視窗，不必經過瀏覽器，也會自動啟動和關閉程式：
-
-```bash
-app/build.sh
-```
-
 ## 更新版本
 
 知萃每週自動檢查一次新版本，也可以隨時到「設定 → 版本更新」手動檢查。按下按鈕才會下載安裝：先備份資料庫，用複本試開新版，打不開就退回原本的版本。影片庫會保留。如果你自己改過程式，更新不會蓋掉你的修改。
+
+Windows App 改用安裝程式更新：先備份資料庫，從 GitHub 下載新的安裝程式並確認內容完整，再關閉知萃並打開它。
 
 1.2.0 以前的版本沒有更新功能，請在知萃的資料夾執行一次下面的指令，再重新啟動：
 
@@ -124,7 +143,7 @@ git pull
 
 ## 隱私與費用
 
-- 影片庫存在你電腦的 `data/` 資料夾。備份這個資料夾，就備份了 API key 以外的所有資料。
+- 影片庫存在你的電腦裡：一般在 `data/` 資料夾，Windows App 則在 `%LOCALAPPDATA%\Synaplex\data`。備份這個資料夾，就備份了 API key 以外的所有資料。
 - 分析影片時，Google 會收到聲音和一份壓縮過的影片；YouTube 影片只送出網址。翻譯和提問會送出標題與逐字稿，提問還會附上最近的對話。筆記和標籤不會送給 Google。
 - 使用免費方案的 Gemini key 時，Google 可能會用你送出的內容改進產品，請參考 [Gemini API 條款](https://ai.google.dev/gemini-api/terms)。
 - 每週檢查更新時只會連到 GitHub，不會送出影片庫的任何內容，也可以在「設定」關閉。
@@ -141,11 +160,15 @@ npm test
 
 測試使用假的 Gemini 伺服器，不需要 key，也不會產生費用。伺服器是單純的 Node.js，介面是原生 JavaScript，沒有建置步驟。設計說明在 [docs/DESIGN.md](../DESIGN.md)。
 
+要製作 Windows 安裝程式，請看 [windows/README.md](../../windows/README.md)。
+
 ## 參與貢獻
 
 **歡迎大家提出 PR，精進我開發的影音系統。**
 
 特別需要：介面翻譯、Windows 與 Linux 測試，以及更準確的逐字稿。請先閱讀 [CONTRIBUTING.md](../../CONTRIBUTING.md)。
+
+Windows App 由 [ottolan0728](https://github.com/ottolan0728) 製作，謝謝！
 
 ## 授權
 

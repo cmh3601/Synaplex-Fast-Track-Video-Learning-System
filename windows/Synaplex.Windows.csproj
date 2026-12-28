@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    知萃 Windows App：.NET Framework 4.8（Windows 10/11 內建，不必另外安裝執行環境）
+    + WebView2（Edge 內建）。對應 macOS 版用 WKWebView 的做法，不帶整個瀏覽器。
+    建置：dotnet build windows/Synaplex.Windows.csproj -c Release
+    完整安裝包：windows/build.ps1
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>7.3</LangVersion>
+    <AssemblyName>Synaplex</AssemblyName>
+    <RootNamespace>Synaplex.Windows</RootNamespace>
+    <PlatformTarget>x64</PlatformTarget>
+    <ApplicationIcon>assets\icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- 版本號只寫在 package.json -->
+  <PropertyGroup>
+    <PackageJson>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../package.json'))</PackageJson>
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($(PackageJson), '"version": "([0-9.]+)"').Groups[1].Value)</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <AssemblyTitle>知萃 Synaplex</AssemblyTitle>
+    <Product>知萃 Synaplex</Product>
+    <Company>Synaplex</Company>
+    <Copyright>MIT License</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" GeneratePathProperty="true" />
+    <!-- 讓非 Windows 機器也能編譯（CI 與交叉檢查）；Windows 上不需要，但留著無害。 -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="All" />
+    <Reference Include="System.Net.Http" />
+    <None Include="$(PkgMicrosoft_Web_WebView2)/LICENSE.txt" Link="WebView2-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

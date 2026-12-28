@@ -78,9 +78,10 @@ async function setLanguage(to) {
   await api.post('/api/lang', { lang: to });
   sending = false; location.reload();
 }
-// Mac App 的選單也能換語言；載入後告訴它目前是哪一種，選單才會跟著換
+// 桌面 App 的選單也能換語言；載入後告訴它目前是哪一種，選單才會跟著換
 window.addEventListener('set-language', (e) => setLanguage(e.detail));
-window.webkit?.messageHandlers?.language?.postMessage(LANG);
+window.webkit?.messageHandlers?.language?.postMessage(LANG); // macOS
+window.chrome?.webview?.postMessage(`language:${LANG}`); // Windows
 const other = LANGUAGES.find(([k]) => k !== LANG);
 const switcher = h('button', { type: 'button', cls: 'lang-btn', lang: other[0] === 'zh' ? 'zh-Hant-TW' : 'en', title: other[1], 'aria-label': other[1], onclick: () => setLanguage(other[0]) }, other[0] === 'zh' ? '中文' : 'EN');
 
